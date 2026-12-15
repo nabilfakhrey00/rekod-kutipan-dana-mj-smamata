@@ -59,6 +59,7 @@ export const DashboardPage: React.FC = () => {
 
   const currentYear = getCurrentYearMalaysia();
   const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [heroFlipped, setHeroFlipped] = useState(false);
   const [chartFlipped, setChartFlipped] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState<DonationRecord | null>(null);
   const [modalMode, setModalMode] = useState<TransactionModalMode>('view');
@@ -138,80 +139,203 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Kad Hero Sasaran Kutipan RM1,000,000 — Surau/Masjid Ghairu Jamik SMAMATA */}
-      <div className="overflow-hidden rounded-3xl shadow-lg border border-masjid-200/80 bg-[#084436]">
-        {/* Gambar Masjid Penuh (Edge-to-edge) di Bahagian Atas */}
-        <div className="relative h-56 sm:h-72 lg:h-80 w-full overflow-hidden bg-[#0c3f27]">
+      <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl shadow-lg border border-masjid-200/80 bg-[#084436]">
+        {/* Gambar Masjid Penuh (Nisbah Asal 3:2 — Nampak Penuh dari Bumbung Atas ke Bawah Tanpa Zoom-In) */}
+        <div className="relative w-full overflow-hidden bg-[#0c3f27]">
           <img
             src="./masjid-smamata.jpg"
             alt="Surau / Masjid Ghairu Jamik SMAMATA"
-            className="h-full w-full object-cover object-[50%_22%]"
+            className="block w-full h-auto object-cover"
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#084436]/75 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#084436]/60 to-transparent" />
         </div>
 
         {/* Garisan Emas Halus Pemisah */}
         <div className="h-[3px] w-full bg-gradient-to-r from-emas-600 via-emas-300 to-emas-600" />
 
-        {/* Panel Kutipan & Progres Sasaran */}
-        <div className="bg-gradient-to-b from-[#084b3b] to-[#06382c] px-5 py-7 sm:px-8 sm:py-9 text-center text-white">
-          <div className="flex items-center justify-center gap-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] text-emas-300">
-            <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
-            <span>KUTIPAN SEMASA</span>
-            <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
-          </div>
+        {/* Kad 3D Flip: Kutipan Semasa (Hadapan) & 4 Stat Card (Belakang) */}
+        <div className="flip-perspective bg-[#06382c]">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setHeroFlipped((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setHeroFlipped((prev) => !prev);
+              }
+            }}
+            aria-label={
+              heroFlipped
+                ? 'Tekan untuk kembali ke paparan Kutipan Semasa'
+                : 'Tekan untuk melihat 4 kad statistik sumbangan'
+            }
+            className={`flip-card-inner min-h-[345px] sm:min-h-[325px] cursor-pointer select-none ${
+              heroFlipped ? 'is-flipped' : ''
+            }`}
+          >
+            {/* MUKA HADAPAN: Panel Kutipan Semasa & Sasaran RM1,000,000 */}
+            <div className="flip-card-face absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-[#084b3b] to-[#06382c] px-5 py-6 sm:px-8 sm:py-7 text-center text-white">
+              <div>
+                <div className="flex items-center justify-center gap-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] text-emas-300">
+                  <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
+                  <span>KUTIPAN SEMASA</span>
+                  <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
+                </div>
 
-          <p className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white tabular-nums">
-            {formatRM(summary.totalAmountSen)}
-          </p>
+                <p className="mt-2.5 text-4xl sm:text-5xl font-extrabold tracking-tight text-white tabular-nums">
+                  {formatRM(summary.totalAmountSen)}
+                </p>
 
-          <p className="mt-2 text-xs sm:text-sm font-medium text-masjid-100/90">
-            Daripada sasaran RM1,000,000
-          </p>
+                <p className="mt-1.5 text-xs sm:text-sm font-medium text-masjid-100/90">
+                  Daripada sasaran RM1,000,000
+                </p>
 
-          {/* Bar Kemajuan Emas */}
-          <div className="mx-auto mt-6 max-w-2xl">
-            <div className="h-3.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5 shadow-inner">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emas-600 via-emas-300 to-emas-200 transition-all duration-700"
-                style={{ width: `${progressBarWidth}%` }}
-              />
+                {/* Bar Kemajuan Emas */}
+                <div className="mx-auto mt-5 max-w-2xl">
+                  <div className="h-3.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5 shadow-inner">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-emas-600 via-emas-300 to-emas-200 transition-all duration-700"
+                      style={{ width: `${progressBarWidth}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* 3 Metrik Bawah: Baki Diperlukan | Tercapai | Transaksi Sah */}
+                <div className="mx-auto mt-5 grid max-w-2xl grid-cols-3 divide-x divide-white/15 pt-1">
+                  <div className="px-1.5 sm:px-4">
+                    <p className="text-[11px] sm:text-xs text-masjid-200/90">
+                      Baki diperlukan
+                    </p>
+                    <p className="mt-1 text-sm sm:text-lg font-extrabold text-emas-200 tabular-nums">
+                      {formatRM(remainingTargetSen)}
+                    </p>
+                  </div>
+
+                  <div className="px-1.5 sm:px-4">
+                    <p className="text-[11px] sm:text-xs text-masjid-200/90">Tercapai</p>
+                    <p className="mt-1 text-sm sm:text-lg font-extrabold text-emas-200 tabular-nums">
+                      {targetPercent.toFixed(2)}%
+                    </p>
+                  </div>
+
+                  <div className="px-1.5 sm:px-4">
+                    <p className="text-[11px] sm:text-xs text-masjid-200/90">
+                      Transaksi sah
+                    </p>
+                    <p className="mt-1 text-sm sm:text-lg font-extrabold text-emas-200 tabular-nums">
+                      {summary.activeTransactionCount.toLocaleString('en-MY')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col items-center gap-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-emas-200 border border-emas-300/30">
+                  <Repeat2 className="h-3.5 w-3.5" />
+                  Tekan untuk lihat Ringkasan Statistik
+                </span>
+                {summary.pendingTransactionCount > 0 && (
+                  <p className="text-[11px] text-emas-200/80">
+                    * {summary.pendingTransactionCount} transaksi sedang menunggu pengesahan Admin.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* MUKA BELAKANG: 4 Stat Card Kemas (2x2 Grid) */}
+            <div className="flip-card-face flip-card-back absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-[#063a2e] to-[#042a21] px-4 py-5 sm:px-7 sm:py-6 text-white">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-emas-300">
+                  <span className="h-px w-5 sm:w-8 bg-emas-400/60" />
+                  <span>RINGKASAN STATISTIK</span>
+                </div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold text-emas-200 border border-emas-300/30">
+                  <Repeat2 className="h-3 w-3" />
+                  Kembali
+                </span>
+              </div>
+
+              {/* 4 Stat Card (2x2 Grid) */}
+              <div className="grid flex-1 grid-cols-2 gap-2.5 sm:gap-3.5">
+                <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs p-3.5 sm:p-4 text-left shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-masjid-100/90 leading-tight">
+                      Jumlah Keseluruhan Sumbangan
+                    </p>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emas-400/20 text-emas-300 border border-emas-300/30">
+                      <Wallet className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-base sm:text-xl lg:text-2xl font-extrabold text-white tabular-nums truncate">
+                      {formatRM(summary.totalAmountSen)}
+                    </p>
+                    <p className="text-[10px] sm:text-[11px] text-masjid-200/80">
+                      Kutipan disahkan
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-emas-400/30 bg-white/10 backdrop-blur-xs p-3.5 sm:p-4 text-left shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-masjid-100/90 leading-tight">
+                      Kutipan Bulan Ini
+                    </p>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emas-400/20 text-emas-300 border border-emas-300/30">
+                      <CalendarRange className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-base sm:text-xl lg:text-2xl font-extrabold text-emas-200 tabular-nums truncate">
+                      {formatRM(summary.thisMonthAmountSen)}
+                    </p>
+                    <p className="text-[10px] sm:text-[11px] text-masjid-200/80 truncate">
+                      Hari ini: {formatRM(summary.todayAmountSen)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs p-3.5 sm:p-4 text-left shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-masjid-100/90 leading-tight">
+                      Jumlah Transaksi
+                    </p>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                      <ReceiptText className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-lg sm:text-2xl font-extrabold text-white tabular-nums">
+                      {summary.activeTransactionCount.toLocaleString('en-MY')}
+                    </p>
+                    <p className="text-[10px] sm:text-[11px] text-masjid-200/80">
+                      Transaksi disahkan
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs p-3.5 sm:p-4 text-left shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wide text-masjid-100/90 leading-tight">
+                      Jumlah Penyumbang
+                    </p>
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                      <Users className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <div className="mt-2">
+                    <p className="text-lg sm:text-2xl font-extrabold text-white tabular-nums">
+                      {summary.uniqueDonorCount.toLocaleString('en-MY')}
+                    </p>
+                    <p className="text-[10px] sm:text-[11px] text-masjid-200/80">
+                      Penyumbang aktif
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-
-          {/* 3 Metrik Bawah: Baki Diperlukan | Tercapai | Transaksi Sah */}
-          <div className="mx-auto mt-6 grid max-w-2xl grid-cols-3 divide-x divide-white/15 pt-1">
-            <div className="px-2 sm:px-4">
-              <p className="text-[11px] sm:text-xs text-masjid-200/90">
-                Baki diperlukan
-              </p>
-              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
-                {formatRM(remainingTargetSen)}
-              </p>
-            </div>
-
-            <div className="px-2 sm:px-4">
-              <p className="text-[11px] sm:text-xs text-masjid-200/90">Tercapai</p>
-              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
-                {targetPercent.toFixed(2)}%
-              </p>
-            </div>
-
-            <div className="px-2 sm:px-4">
-              <p className="text-[11px] sm:text-xs text-masjid-200/90">
-                Transaksi sah
-              </p>
-              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
-                {summary.activeTransactionCount.toLocaleString('en-MY')}
-              </p>
-            </div>
-          </div>
-
-          {summary.pendingTransactionCount > 0 && (
-            <p className="mt-4 text-[11px] text-emas-200/90">
-              * Hanya transaksi yang telah disahkan oleh Pentadbir Utama dikira (
-              {summary.pendingTransactionCount} transaksi sedang menunggu pengesahan).
-            </p>
-          )}
         </div>
       </div>
 
@@ -307,71 +431,6 @@ export const DashboardPage: React.FC = () => {
           )}
         </div>
       )}
-
-      {/* 4 Kad KPI Utama */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card-surface p-5 border-l-4 border-l-masjid-800">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Jumlah Keseluruhan Sumbangan
-            </p>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-masjid-50 text-masjid-800">
-              <Wallet className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-2xl font-extrabold text-masjid-900 tabular-nums">
-            {formatRM(summary.totalAmountSen)}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Keseluruhan kutipan disahkan</p>
-        </div>
-
-        <div className="card-surface p-5 border-l-4 border-l-emas-500">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Kutipan Bulan Ini
-            </p>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emas-50 text-emas-600">
-              <CalendarRange className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-2xl font-extrabold text-slate-900 tabular-nums">
-            {formatRM(summary.thisMonthAmountSen)}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            Hari ini: <span className="font-semibold text-masjid-700">{formatRM(summary.todayAmountSen)}</span>
-          </p>
-        </div>
-
-        <div className="card-surface p-5 border-l-4 border-l-masjid-500">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Jumlah Transaksi
-            </p>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-masjid-50 text-masjid-600">
-              <ReceiptText className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-2xl font-extrabold text-slate-900 tabular-nums">
-            {summary.activeTransactionCount.toLocaleString('en-MY')}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Transaksi disahkan oleh Admin</p>
-        </div>
-
-        <div className="card-surface p-5 border-l-4 border-l-emerald-600">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Jumlah Penyumbang
-            </p>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-          <p className="mt-3 text-2xl font-extrabold text-slate-900 tabular-nums">
-            {summary.uniqueDonorCount.toLocaleString('en-MY')}
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Penyumbang transaksi disahkan</p>
-        </div>
-      </div>
 
       {/* Ringkasan Sumbangan Mengikut Tarikh */}
       <div className="card-surface p-5">
