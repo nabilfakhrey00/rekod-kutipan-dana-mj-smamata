@@ -7,7 +7,8 @@ import {
   serverTimestamp,
   update,
 } from 'firebase/database';
-import { requireDb } from '../config/firebase';
+import { isDemoMode, requireDb } from '../config/firebase';
+import { demoStore } from '../demo/demoStore';
 import type { UserProfile } from '../types/auth';
 import type {
   DonationRecord,
@@ -28,6 +29,9 @@ export function subscribeDonations(
   onData: (donations: DonationRecord[]) => void,
   onError?: (error: Error) => void
 ): () => void {
+  if (isDemoMode) {
+    return demoStore.subscribeDonations(onData);
+  }
   const db = requireDb();
   const donationsRef = ref(db, 'donations');
 
@@ -77,6 +81,10 @@ export async function createDonation(
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.donationDate)) {
     throw new Error('Format tarikh pembayaran tidak sah.');
+  }
+
+  if (isDemoMode) {
+    return demoStore.createDonation(input, currentUser, receiptPrefix);
   }
 
   const db = requireDb();
@@ -226,6 +234,11 @@ export async function verifyDonationTransaction(
     throw new Error('Hanya transaksi berstatus Menunggu Pengesahan boleh disahkan.');
   }
 
+  if (isDemoMode) {
+    demoStore.verifyDonation(donation, adminProfile);
+    return;
+  }
+
   const db = requireDb();
   const auditRef = push(ref(db, 'auditLogs'));
 
@@ -263,6 +276,11 @@ export async function deleteDonationTransaction(
   const cleanReason = reason.trim();
   if (cleanReason.length < 5) {
     throw new Error('Sila nyatakan sebab pemadaman sekurang-kurangnya 5 aksara.');
+  }
+
+  if (isDemoMode) {
+    demoStore.deleteDonation(donation, cleanReason, adminProfile);
+    return;
   }
 
   const db = requireDb();
@@ -304,6 +322,11 @@ export async function cancelDonationTransaction(
   const cleanReason = reason.trim();
   if (cleanReason.length < 5) {
     throw new Error('Sila nyatakan sebab pembatalan sekurang-kurangnya 5 aksara.');
+  }
+
+  if (isDemoMode) {
+    demoStore.cancelDonation(donation, cleanReason, adminProfile);
+    return;
   }
 
   const db = requireDb();
@@ -369,6 +392,11 @@ export async function updateDonationTransaction(
   const cleanReason = reason.trim();
   if (cleanReason.length < 5) {
     throw new Error('Sila nyatakan sebab kemaskini sekurang-kurangnya 5 aksara.');
+  }
+
+  if (isDemoMode) {
+    demoStore.updateDonation(donation, updates, cleanReason, adminProfile);
+    return;
   }
 
   const db = requireDb();

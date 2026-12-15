@@ -12,10 +12,11 @@ import {
   Loader2,
   MessageCircle,
 } from 'lucide-react';
-import { isFirebaseConfigured } from '../config/firebase';
+import { isDemoMode, isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import {
   buildUserResetRequestWhatsAppUrl,
+  loginDemoAsRole,
   loginWithUsernameOrPhone,
 } from '../services/authService';
 import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
@@ -125,7 +126,42 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          {!resetMode ? (
+          {isDemoMode ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-emas-300 bg-emas-50/80 p-3.5 text-center">
+                <span className="inline-block rounded-full bg-emas-500 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                  Mod Demo Latihan AJK
+                </span>
+                <p className="mt-2 text-xs text-slate-700 leading-relaxed">
+                  Tekan butang di bawah untuk terus masuk dan mencuba semua fungsi sistem
+                  menggunakan data simulasi. Data sebenar tidak akan terjejas.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => loginDemoAsRole('AJK')}
+                className="btn-primary w-full py-3.5 text-sm font-bold shadow-md"
+              >
+                <User className="h-4 w-4" />
+                LOG MASUK DEMO (SEBAGAI AJK)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => loginDemoAsRole('ADMIN')}
+                className="btn-gold w-full py-3.5 text-sm font-bold shadow-md"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                LOG MASUK DEMO (PENTADBIR UTAMA)
+              </button>
+
+              <p className="text-center text-[11px] text-slate-500">
+                Anda boleh tekan <strong>Log Keluar</strong> pada bila-bila masa untuk
+                menukar peranan antara AJK dan Pentadbir Utama.
+              </p>
+            </div>
+          ) : !resetMode ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <h2 className="text-lg font-bold text-masjid-900">Log Masuk Akaun</h2>

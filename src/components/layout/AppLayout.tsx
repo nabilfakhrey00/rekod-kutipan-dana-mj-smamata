@@ -17,6 +17,7 @@ import { DEFAULT_LPS_LOGO_DATA_URL } from '../../assets/defaultLogo';
 import { formatLoginIdentifier } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
+import { isDemoMode } from '../../config/firebase';
 import { logoutUser } from '../../services/authService';
 import { formatTodayLongMalay } from '../../utils/date';
 
@@ -286,9 +287,16 @@ export const AppLayout: React.FC = () => {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h2 className="truncate text-base sm:text-lg font-bold text-masjid-900">
-                  {currentNav?.label || 'Sistem Rekod Sumbangan'}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <h2 className="truncate text-base sm:text-lg font-bold text-masjid-900">
+                    {currentNav?.label || 'Sistem Rekod Sumbangan'}
+                  </h2>
+                  {isDemoMode && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-800 border border-amber-300">
+                      MOD DEMO
+                    </span>
+                  )}
+                </div>
                 <p className="hidden sm:block text-xs text-slate-500">
                   {formatTodayLongMalay()}
                 </p>

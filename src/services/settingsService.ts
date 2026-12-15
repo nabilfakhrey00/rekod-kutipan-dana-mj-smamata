@@ -1,5 +1,6 @@
 import { onValue, push, ref, serverTimestamp, update } from 'firebase/database';
-import { requireDb } from '../config/firebase';
+import { isDemoMode, requireDb } from '../config/firebase';
+import { demoStore } from '../demo/demoStore';
 import type { UserProfile } from '../types/auth';
 import { DEFAULT_MOSQUE_SETTINGS, type MosqueSettings } from '../types/settings';
 import { sanitizeReceiptPrefix } from '../utils/receipt';
@@ -8,6 +9,9 @@ export function subscribeSettings(
   onData: (settings: MosqueSettings) => void,
   onError?: (error: Error) => void
 ): () => void {
+  if (isDemoMode) {
+    return demoStore.subscribeSettings(onData);
+  }
   const db = requireDb();
   const settingsRef = ref(db, 'settings');
 
@@ -43,6 +47,11 @@ export async function saveMosqueSettings(
   const logo = nextSettings.mosqueLogo || '';
   if (logo.length > 250_000) {
     throw new Error('Saiz fail logo terlalu besar. Sila pilih imej yang lebih kecil.');
+  }
+
+  if (isDemoMode) {
+    demoStore.saveSettings(nextSettings, adminProfile);
+    return;
   }
 
   const db = requireDb();

@@ -13,21 +13,25 @@ export const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };
 
-export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey &&
-    firebaseConfig.authDomain &&
-    firebaseConfig.databaseURL &&
-    firebaseConfig.projectId &&
-    firebaseConfig.appId &&
-    !firebaseConfig.apiKey.includes('your_api_key')
-);
+export const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+
+export const isFirebaseConfigured =
+  isDemoMode ||
+  Boolean(
+    firebaseConfig.apiKey &&
+      firebaseConfig.authDomain &&
+      firebaseConfig.databaseURL &&
+      firebaseConfig.projectId &&
+      firebaseConfig.appId &&
+      !firebaseConfig.apiKey.includes('your_api_key')
+  );
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Database | null = null;
 let storage: FirebaseStorage | null = null;
 
-if (isFirebaseConfigured) {
+if (!isDemoMode && isFirebaseConfigured) {
   app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   auth = getAuth(app);
   db = getDatabase(app);

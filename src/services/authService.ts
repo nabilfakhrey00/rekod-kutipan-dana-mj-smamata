@@ -6,8 +6,14 @@ import {
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
 import { get, ref, update, push, serverTimestamp } from 'firebase/database';
-import { firebaseConfig, requireAuth, requireDb } from '../config/firebase';
-import type { CreateAjkInput, UserProfile } from '../types/auth';
+import {
+  firebaseConfig,
+  isDemoMode,
+  requireAuth,
+  requireDb,
+} from '../config/firebase';
+import { demoStore } from '../demo/demoStore';
+import type { CreateAjkInput, UserProfile, UserRole } from '../types/auth';
 import { normalizeMalaysiaPhone } from '../utils/phone';
 
 export const USERNAME_AUTH_DOMAIN = 'smamata.app';
@@ -127,7 +133,15 @@ export async function loginWithUsernameOrPhone(
   }
 }
 
+export function loginDemoAsRole(role: UserRole) {
+  demoStore.loginAsRole(role);
+}
+
 export async function logoutUser() {
+  if (isDemoMode) {
+    demoStore.logout();
+    return;
+  }
   const auth = requireAuth();
   await firebaseSignOut(auth);
 }
@@ -182,6 +196,7 @@ export async function logWhatsAppResetSent(
   targetUser: UserProfile,
   adminProfile: UserProfile
 ): Promise<void> {
+  if (isDemoMode) return;
   const db = requireDb();
   const logRef = push(ref(db, 'auditLogs'));
   await update(ref(db), {
@@ -225,6 +240,10 @@ export async function createAjkAccount(
   }
   if (input.password.length < 8) {
     throw new Error('Kata laluan sementara mesti sekurang-kurangnya 8 aksara.');
+  }
+
+  if (isDemoMode) {
+    return demoStore.createAjk(input, adminProfile);
   }
 
   const db = requireDb();

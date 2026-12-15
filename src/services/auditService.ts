@@ -1,5 +1,6 @@
 import { onValue, query, ref, limitToLast } from 'firebase/database';
-import { requireDb } from '../config/firebase';
+import { isDemoMode, requireDb } from '../config/firebase';
+import { demoStore } from '../demo/demoStore';
 import type { AuditLogEntry } from '../types/audit';
 
 export function subscribeAuditLogs(
@@ -7,6 +8,9 @@ export function subscribeAuditLogs(
   onError?: (error: Error) => void,
   maxItems = 200
 ): () => void {
+  if (isDemoMode) {
+    return demoStore.subscribeAuditLogs(onData);
+  }
   const db = requireDb();
   const logsQuery = query(ref(db, 'auditLogs'), limitToLast(maxItems));
 

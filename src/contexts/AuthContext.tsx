@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { onValue, ref } from 'firebase/database';
-import { auth, db, isFirebaseConfigured } from '../config/firebase';
+import { auth, db, isDemoMode, isFirebaseConfigured } from '../config/firebase';
+import { demoStore } from '../demo/demoStore';
 import { logoutUser } from '../services/authService';
 import type { UserProfile } from '../types/auth';
 
@@ -23,6 +24,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isDemoMode) {
+      const unsubscribeDemo = demoStore.subscribeAuth((demoUser) => {
+        setProfile(demoUser);
+        setLoading(false);
+      });
+      return () => unsubscribeDemo();
+    }
+
     if (!isFirebaseConfigured || !auth || !db) {
       setLoading(false);
       return;
