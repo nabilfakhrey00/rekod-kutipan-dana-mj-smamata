@@ -13,14 +13,14 @@ export interface MosqueSettings {
 }
 
 export const DEFAULT_MOSQUE_SETTINGS: MosqueSettings = {
-  mosqueName: 'Masjid Al-Taqwa',
-  mosqueAddress: 'Alamat Masjid Belum Ditetapkan',
+  mosqueName: 'MGJ SMAMATA',
+  mosqueAddress: 'SMA Ma\'ahad Tahfiz Al-Abidin (SMAMATA)',
   mosquePhone: '-',
   mosqueLogo: '',
   receiptPrefix: 'MATA',
   receiptMessage:
     'Terima kasih atas sumbangan anda. Semoga sumbangan ini menjadi amal jariah dan mendapat ganjaran daripada Allah SWT.',
   receiptPurpose: 'Sumbangan Dana Pembinaan Masjid',
-  signatoryName: 'Bendahari Jawatankuasa Pembinaan Masjid',
-  signatoryPosition: 'Jawatankuasa Pembinaan Masjid',
+  signatoryName: 'Bendahari Jawatankuasa LPS',
+  signatoryPosition: 'Jawatankuasa LPS SMAMATA',
 };

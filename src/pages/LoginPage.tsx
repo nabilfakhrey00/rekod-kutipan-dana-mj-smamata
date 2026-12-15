@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import {
-  Building2,
   Lock,
+  User,
   Mail,
   Eye,
   EyeOff,
@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Loader2,
 } from 'lucide-react';
+import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
 import { isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { loginWithEmail, requestPasswordReset } from '../services/authService';
@@ -82,17 +83,21 @@ export const LoginPage: React.FC = () => {
       <div className="mx-auto w-full max-w-md">
         {/* Identiti Atas */}
         <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-md ring-2 ring-emas-400/70 shadow-lg">
-            <Building2 className="h-9 w-9 text-emas-300" />
+          <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-white p-1.5 ring-2 ring-emas-400 shadow-xl overflow-hidden">
+            <img
+              src={DEFAULT_LPS_LOGO_DATA_URL}
+              alt="Logo Lembaga Pengelola Sekolah (LPS) SMAMATA"
+              className="h-full w-full object-contain"
+            />
           </div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
             REKOD KUTIPAN DANA
           </h1>
-          <p className="mt-1 text-sm font-semibold text-emas-300 tracking-wide">
-            MJ SMAMATA
+          <p className="mt-1 text-base font-bold text-emas-300 tracking-wide">
+            MGJ SMAMATA
           </p>
-          <p className="mt-2 text-xs text-masjid-200/90">
-            Portal Pengurusan Dalaman Jawatankuasa (ADMIN & AJK)
+          <p className="mt-1.5 text-xs text-masjid-200/90">
+            Portal Pengurusan Dalaman Jawatankuasa LPS
           </p>
         </div>
 
@@ -128,24 +133,24 @@ export const LoginPage: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-masjid-900">Log Masuk Akaun</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Sila log masuk menggunakan e-mel dan kata laluan individu anda.
+                  Sila log masuk menggunakan username atau e-mel individu anda.
                 </p>
               </div>
 
               <div>
                 <label htmlFor="email" className="label-field">
-                  Alamat E-mel
+                  Username atau E-mel
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     id="email"
-                    type="email"
-                    autoComplete="email"
+                    type="text"
+                    autoComplete="username"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nama@masjid.org.my"
+                    placeholder="Cth: ajk1 atau nama@gmail.com"
                     className="input-field pl-10"
                   />
                 </div>
@@ -267,7 +272,7 @@ export const LoginPage: React.FC = () => {
           {/* Notis Keselamatan */}
           <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
             <ShieldCheck className="h-4 w-4 text-masjid-700 shrink-0" />
-            <span>Akses terhad kepada Pentadbir dan AJK Masjid yang diberi kuasa sahaja.</span>
+            <span>Akses terhad kepada Pentadbir dan AJK Jawatankuasa LPS yang diberi kuasa sahaja.</span>
           </div>
         </div>
       </div>

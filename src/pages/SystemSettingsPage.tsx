@@ -21,6 +21,7 @@ import type { MosqueSettings } from '../types/settings';
 import type { AuditLogEntry } from '../types/audit';
 import { formatReceiptNumber, sanitizeReceiptPrefix } from '../utils/receipt';
 import { formatTimestampMalaysia, getCurrentYearMalaysia } from '../utils/date';
+import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
 
 const AUDIT_ACTION_LABELS: Record<string, string> = {
   DONATION_CREATED: 'Rekod Sumbangan',
@@ -142,29 +143,27 @@ export const SystemSettingsPage: React.FC = () => {
         </div>
 
         <div className="p-5 sm:p-6 space-y-5">
-          {/* Logo Masjid */}
+          {/* Logo Masjid / LPS */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-masjid-200 bg-white overflow-hidden">
-              {form.mosqueLogo ? (
-                <img
-                  src={form.mosqueLogo}
-                  alt="Logo Masjid"
-                  className="h-full w-full object-contain p-1.5"
-                />
-              ) : (
-                <Building2 className="h-9 w-9 text-masjid-300" />
-              )}
+              <img
+                src={form.mosqueLogo || DEFAULT_LPS_LOGO_DATA_URL}
+                alt="Logo Rasmi"
+                className="h-full w-full object-contain p-1.5"
+              />
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-bold text-slate-800">Logo Masjid</p>
+              <p className="text-sm font-bold text-slate-800">
+                Logo Rasmi Resit {form.mosqueLogo ? '(Tersuai)' : '(Logo Lalai LPS)'}
+              </p>
               <p className="text-xs text-slate-500">
-                Format PNG/JPG/WebP. Imej akan dimampatkan secara automatik supaya tajam
-                dan pantas pada resit PDF.
+                Format PNG/JPG/WebP. Nisbah aspek asal imej dikekalkan secara automatik pada
+                resit PDF supaya tidak tertarik.
               </p>
               <div className="flex flex-wrap gap-2">
                 <label className="btn-secondary cursor-pointer py-2 text-xs">
                   <Upload className="h-3.5 w-3.5" />
-                  {uploadingLogo ? 'Memproses...' : 'Muat Naik Logo'}
+                  {uploadingLogo ? 'Memproses...' : 'Muat Naik Logo Baharu'}
                   <input
                     type="file"
                     accept="image/*"
@@ -179,7 +178,7 @@ export const SystemSettingsPage: React.FC = () => {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Buang Logo
+                    Kembali ke Logo Lalai LPS
                   </button>
                 )}
               </div>

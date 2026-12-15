@@ -6,6 +6,7 @@ import type { DonorTypeStat, PaymentMethodStat } from '../utils/analytics';
 import { amountSenToMalayWords, formatRM } from '../utils/currency';
 import { formatDateDMY, formatTimestampMalaysia, getTodayMalaysiaISO } from '../utils/date';
 import { formatPhoneDisplay } from '../utils/phone';
+import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
 
 const EMERALD: [number, number, number] = [15, 81, 50]; // #0f5132
 const EMERALD_LIGHT: [number, number, number] = [240, 249, 244]; // #f0f9f4
@@ -59,16 +60,31 @@ export function buildReceiptPdf(
 
   let cursorY = 22;
 
-  // Pengepala: Logo Masjid + Maklumat Masjid
-  const hasLogo =
-    Boolean(settings.mosqueLogo) && settings.mosqueLogo.startsWith('data:image/');
+  // Pengepala: Logo Rasmi (kekalkan nisbah aspek asal tanpa tertarik) + Maklumat Masjid
+  const logoSource =
+    settings.mosqueLogo && settings.mosqueLogo.startsWith('data:image/')
+      ? settings.mosqueLogo
+      : DEFAULT_LPS_LOGO_DATA_URL;
   let textStartX = marginX;
 
-  if (hasLogo) {
+  if (logoSource) {
     try {
-      const fmt = detectImageFormat(settings.mosqueLogo);
-      doc.addImage(settings.mosqueLogo, fmt, marginX, cursorY, 22, 22);
-      textStartX = marginX + 27;
+      const fmt = detectImageFormat(logoSource);
+      const maxBox = 24;
+      const imgProps = doc.getImageProperties(logoSource);
+      const ratio =
+        imgProps.width > 0 && imgProps.height > 0
+          ? Math.min(maxBox / imgProps.width, maxBox / imgProps.height)
+          : 1;
+      const drawW =
+        imgProps.width > 0 ? imgProps.width * ratio : maxBox;
+      const drawH =
+        imgProps.height > 0 ? imgProps.height * ratio : maxBox;
+      const offsetX = marginX + (maxBox - drawW) / 2;
+      const offsetY = cursorY + (maxBox - drawH) / 2;
+
+      doc.addImage(logoSource, fmt, offsetX, offsetY, drawW, drawH);
+      textStartX = marginX + maxBox + 5;
     } catch {
       textStartX = marginX;
     }

@@ -11,9 +11,10 @@ import {
   LogOut,
   Menu,
   X,
-  Building2,
   ShieldCheck,
 } from 'lucide-react';
+import { DEFAULT_LPS_LOGO_DATA_URL } from '../../assets/defaultLogo';
+import { formatLoginIdentifier } from '../../services/authService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { logoutUser } from '../../services/authService';
@@ -170,25 +171,19 @@ export const AppLayout: React.FC = () => {
     <div className="flex min-h-screen bg-[#f7faf8]">
       {/* Sidebar Desktop */}
       <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-masjid-900 text-white shadow-xl">
-        {/* Identiti Masjid */}
+        {/* Identiti Masjid / LPS */}
         <div className="flex items-center gap-3 border-b border-masjid-800 px-5 py-5">
-          {settings.mosqueLogo ? (
-            <img
-              src={settings.mosqueLogo}
-              alt="Logo Masjid"
-              className="h-11 w-11 rounded-xl bg-white p-1 object-contain shadow-sm ring-2 ring-emas-400/50"
-            />
-          ) : (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-masjid-800 ring-2 ring-emas-400/60">
-              <Building2 className="h-6 w-6 text-emas-300" />
-            </div>
-          )}
+          <img
+            src={settings.mosqueLogo || DEFAULT_LPS_LOGO_DATA_URL}
+            alt="Logo LPS SMAMATA"
+            className="h-11 w-11 rounded-full bg-white p-0.5 object-contain shadow-sm ring-2 ring-emas-400/60 shrink-0"
+          />
           <div className="min-w-0">
             <h1 className="truncate text-sm font-bold tracking-tight text-white">
               {settings.mosqueName}
             </h1>
             <p className="truncate text-xs text-emas-200/90">
-              Rekod Kutipan Dana MJ SMAMATA
+              Rekod Kutipan Dana MGJ SMAMATA
             </p>
           </div>
         </div>
@@ -205,7 +200,9 @@ export const AppLayout: React.FC = () => {
               </span>
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-masjid-200">
-              <span className="truncate">{profile?.email}</span>
+              <span className="truncate">
+                {profile?.email ? formatLoginIdentifier(profile.email) : ''}
+              </span>
               <span className="ml-2 shrink-0 rounded-full bg-emas-500/20 px-2 py-0.5 font-bold text-emas-200 border border-emas-400/30">
                 {profile?.role}
               </span>
@@ -232,20 +229,14 @@ export const AppLayout: React.FC = () => {
           <div className="fixed inset-y-0 left-0 flex w-72 max-w-[82vw] flex-col bg-masjid-900 text-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-masjid-800 px-4 py-4">
               <div className="flex items-center gap-2.5 min-w-0">
-                {settings.mosqueLogo ? (
-                  <img
-                    src={settings.mosqueLogo}
-                    alt="Logo"
-                    className="h-9 w-9 rounded-lg bg-white p-0.5 object-contain"
-                  />
-                ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-masjid-800 ring-1 ring-emas-400/50">
-                    <Building2 className="h-5 w-5 text-emas-300" />
-                  </div>
-                )}
+                <img
+                  src={settings.mosqueLogo || DEFAULT_LPS_LOGO_DATA_URL}
+                  alt="Logo"
+                  className="h-9 w-9 rounded-full bg-white p-0.5 object-contain shrink-0"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">{settings.mosqueName}</p>
-                  <p className="text-[11px] text-emas-200">Rekod Kutipan Dana MJ SMAMATA</p>
+                  <p className="text-[11px] text-emas-200">Rekod Kutipan Dana MGJ SMAMATA</p>
                 </div>
               </div>
               <button

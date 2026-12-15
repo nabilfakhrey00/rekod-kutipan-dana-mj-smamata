@@ -14,7 +14,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import type { UserProfile } from '../types/auth';
-import { createAjkAccount, requestPasswordReset } from '../services/authService';
+import {
+  createAjkAccount,
+  formatLoginIdentifier,
+  isUsernameOnlyAccount,
+  requestPasswordReset,
+} from '../services/authService';
 import {
   subscribeAllUsers,
   toggleAjkStatus,
@@ -211,15 +216,15 @@ export const UserManagementPage: React.FC = () => {
 
           <div>
             <label htmlFor="ajk-email" className="label-field">
-              Alamat E-mel Log Masuk <span className="text-red-600">*</span>
+              Username atau E-mel Log Masuk <span className="text-red-600">*</span>
             </label>
             <input
               id="ajk-email"
-              type="email"
+              type="text"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="faizal.ajk@masjid.org.my"
+              placeholder="Cth: ajk1 atau faizal@gmail.com"
               className="input-field"
             />
           </div>
@@ -357,7 +362,18 @@ export const UserManagementPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600">{u.email}</p>
+                    <p className="text-xs text-slate-600">
+                      {isUsernameOnlyAccount(u.email) ? (
+                        <span>
+                          Username:{' '}
+                          <strong className="font-mono text-masjid-900">
+                            {formatLoginIdentifier(u.email)}
+                          </strong>
+                        </span>
+                      ) : (
+                        u.email
+                      )}
+                    </p>
                     <p className="text-[11px] text-slate-400">
                       UID: <span className="font-mono">{u.uid}</span> • Didaftar:{' '}
                       {formatTimestampMalaysia(u.createdAt)}
@@ -366,15 +382,17 @@ export const UserManagementPage: React.FC = () => {
 
                   {/* Tindakan Akaun */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      disabled={isBusy}
-                      onClick={() => handleResetPassword(u)}
-                      className="btn-secondary px-3 py-2 text-xs"
-                    >
-                      <KeyRound className="h-3.5 w-3.5" />
-                      Reset Kata Laluan
-                    </button>
+                    {!isUsernameOnlyAccount(u.email) && (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleResetPassword(u)}
+                        className="btn-secondary px-3 py-2 text-xs"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" />
+                        Reset Kata Laluan
+                      </button>
+                    )}
 
                     {!isSelf && u.role !== 'ADMIN' && (
                       <button
