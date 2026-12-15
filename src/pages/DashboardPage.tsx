@@ -50,6 +50,7 @@ import {
 } from '../components/donations/TransactionDetailModal';
 
 const PIE_COLORS = ['#0f5132', '#2f9365', '#c59b27', '#53af82', '#94a3b8'];
+const TARGET_COLLECTION_SEN = 100_000_000; // Sasaran RM 1,000,000.00
 
 export const DashboardPage: React.FC = () => {
   const { donations, loading } = useDonations();
@@ -126,35 +127,99 @@ export const DashboardPage: React.FC = () => {
     );
   }
 
+  const remainingTargetSen = Math.max(0, TARGET_COLLECTION_SEN - summary.totalAmountSen);
+  const targetPercent = (summary.totalAmountSen / TARGET_COLLECTION_SEN) * 100;
+  const progressBarWidth = Math.min(
+    100,
+    summary.totalAmountSen > 0 ? Math.max(1.5, targetPercent) : 0
+  );
+
   return (
     <div className="space-y-6">
-      {/* Banner Selamat Datang & Tindakan Pantas Mudah Alih */}
-      <div className="rounded-2xl bg-gradient-to-r from-masjid-900 via-masjid-800 to-masjid-700 p-5 sm:p-6 text-white shadow-md border border-emas-400/20">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-emas-300">
-              {settings.mosqueName}
-            </p>
-            <h1 className="mt-1 text-xl sm:text-2xl font-extrabold tracking-tight">
-              Ringkasan Kutipan Dana Pembinaan Masjid
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-masjid-100/90">
-              Jumlah kutipan terkumpul hanya mengira transaksi yang telah{' '}
-              <strong className="text-white">disahkan oleh Pentadbir Utama</strong>.
-              {summary.pendingTransactionCount > 0 && (
-                <span className="ml-1 text-emas-200">
-                  ({summary.pendingTransactionCount} menunggu pengesahan)
-                </span>
-              )}
-            </p>
+      {/* Kad Hero Sasaran Kutipan RM1,000,000 — Surau/Masjid Ghairu Jamik SMAMATA */}
+      <div className="overflow-hidden rounded-3xl shadow-lg border border-masjid-200/80 bg-[#084436]">
+        {/* Gambar Masjid di Bahagian Atas */}
+        <div className="relative h-56 sm:h-72 lg:h-80 w-full overflow-hidden bg-masjid-950">
+          <img
+            src="./masjid-smamata.jpg"
+            alt="Surau / Masjid Ghairu Jamik SMAMATA"
+            className="h-full w-full object-cover object-center"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#084436]/70 to-transparent" />
+          <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4">
+            <Link
+              to="/tambah-sumbangan"
+              className="btn-gold px-4 py-2 text-xs sm:text-sm font-bold shadow-lg ring-2 ring-white/20"
+            >
+              <PlusCircle className="h-4 w-4" />
+              Tambah Sumbangan
+            </Link>
           </div>
-          <Link
-            to="/tambah-sumbangan"
-            className="btn-gold shrink-0 px-5 py-3 text-sm font-bold shadow-md"
-          >
-            <PlusCircle className="h-5 w-5" />
-            Tambah Sumbangan Baharu
-          </Link>
+        </div>
+
+        {/* Garisan Emas Halus Pemisah */}
+        <div className="h-[3px] w-full bg-gradient-to-r from-emas-600 via-emas-300 to-emas-600" />
+
+        {/* Panel Kutipan & Progres Sasaran */}
+        <div className="bg-gradient-to-b from-[#084b3b] to-[#06382c] px-5 py-7 sm:px-8 sm:py-9 text-center text-white">
+          <div className="flex items-center justify-center gap-3 text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em] text-emas-300">
+            <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
+            <span>KUTIPAN SEMASA</span>
+            <span className="h-px w-8 sm:w-12 bg-emas-400/60" />
+          </div>
+
+          <p className="mt-3 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white tabular-nums">
+            {formatRM(summary.totalAmountSen)}
+          </p>
+
+          <p className="mt-2 text-xs sm:text-sm font-medium text-masjid-100/90">
+            Daripada sasaran RM1,000,000
+          </p>
+
+          {/* Bar Kemajuan Emas */}
+          <div className="mx-auto mt-6 max-w-2xl">
+            <div className="h-3.5 w-full overflow-hidden rounded-full bg-white/15 p-0.5 shadow-inner">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emas-600 via-emas-300 to-emas-200 transition-all duration-700"
+                style={{ width: `${progressBarWidth}%` }}
+              />
+            </div>
+          </div>
+
+          {/* 3 Metrik Bawah: Baki Diperlukan | Tercapai | Transaksi Sah */}
+          <div className="mx-auto mt-6 grid max-w-2xl grid-cols-3 divide-x divide-white/15 pt-1">
+            <div className="px-2 sm:px-4">
+              <p className="text-[11px] sm:text-xs text-masjid-200/90">
+                Baki diperlukan
+              </p>
+              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
+                {formatRM(remainingTargetSen)}
+              </p>
+            </div>
+
+            <div className="px-2 sm:px-4">
+              <p className="text-[11px] sm:text-xs text-masjid-200/90">Tercapai</p>
+              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
+                {targetPercent.toFixed(2)}%
+              </p>
+            </div>
+
+            <div className="px-2 sm:px-4">
+              <p className="text-[11px] sm:text-xs text-masjid-200/90">
+                Transaksi sah
+              </p>
+              <p className="mt-1 text-sm sm:text-lg lg:text-xl font-extrabold text-emas-200 tabular-nums">
+                {summary.activeTransactionCount.toLocaleString('en-MY')}
+              </p>
+            </div>
+          </div>
+
+          {summary.pendingTransactionCount > 0 && (
+            <p className="mt-4 text-[11px] text-emas-200/90">
+              * Hanya transaksi yang telah disahkan oleh Pentadbir Utama dikira (
+              {summary.pendingTransactionCount} transaksi sedang menunggu pengesahan).
+            </p>
+          )}
         </div>
       </div>
 
