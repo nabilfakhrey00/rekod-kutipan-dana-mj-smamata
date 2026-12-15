@@ -1,0 +1,97 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN'",
+      ".indexOn": ["role", "active"],
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN' && newData.exists() && ($uid !== auth.uid || (newData.child('role').val() === 'ADMIN' && newData.child('active').val() === true))",
+        ".validate": "newData.hasChildren(['name', 'email', 'role', 'active', 'createdAt']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 120 && newData.child('email').isString() && newData.child('email').val().length >= 5 && newData.child('email').val().length <= 150 && (newData.child('role').val() === 'ADMIN' || newData.child('role').val() === 'AJK') && newData.child('active').isBoolean() && newData.child('createdAt').isNumber()",
+        "name": { ".validate": "newData.isString()" },
+        "email": { ".validate": "newData.isString()" },
+        "role": { ".validate": "newData.val() === 'ADMIN' || newData.val() === 'AJK'" },
+        "active": { ".validate": "newData.isBoolean()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "createdBy": { ".validate": "newData.isString()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "updatedBy": { ".validate": "newData.isString()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "donations": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')",
+      ".indexOn": ["donationDate", "receiptNo", "receiptYear", "status", "createdAt", "paymentMethod"],
+      "$donationId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && ((!data.exists() && newData.exists() && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')) || (data.exists() && root.child('users').child(auth.uid).child('role').val() === 'ADMIN'))",
+        ".validate": "newData.hasChildren(['receiptNo', 'receiptYear', 'receiptSequence', 'donorName', 'donorNameNormalized', 'donorType', 'amountSen', 'paymentMethod', 'donationDate', 'status', 'clientRequestId', 'createdAt', 'createdBy', 'recorderName']) && newData.child('receiptNo').isString() && newData.child('receiptNo').val().matches(/^[A-Z0-9]{2,10}\\/20[2-9][0-9]\\/[0-9]{6}$/) && newData.child('receiptYear').isNumber() && newData.child('receiptYear').val() >= 2020 && newData.child('receiptYear').val() <= 2099 && newData.child('receiptYear').val() % 1 === 0 && newData.child('receiptSequence').isNumber() && newData.child('receiptSequence').val() >= 1 && newData.child('receiptSequence').val() % 1 === 0 && newData.child('receiptSequence').val() <= root.child('receiptCounters').child(newData.child('receiptYear').val() + '').child('lastNumber').val() && newData.child('donorName').isString() && newData.child('donorName').val().length >= 1 && newData.child('donorName').val().length <= 150 && newData.child('donorNameNormalized').isString() && (newData.child('donorType').val() === 'Individu' || newData.child('donorType').val() === 'Syarikat' || newData.child('donorType').val() === 'Organisasi') && newData.child('amountSen').isNumber() && newData.child('amountSen').val() > 0 && newData.child('amountSen').val() % 1 === 0 && (newData.child('paymentMethod').val() === 'QR DuitNow' || newData.child('paymentMethod').val() === 'Bank Transfer' || newData.child('paymentMethod').val() === 'Tunai' || newData.child('paymentMethod').val() === 'Cek' || newData.child('paymentMethod').val() === 'Lain-lain') && newData.child('donationDate').isString() && newData.child('donationDate').val().matches(/^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/) && (newData.child('status').val() === 'PENDING' || newData.child('status').val() === 'ACTIVE' || newData.child('status').val() === 'CANCELLED') && newData.child('clientRequestId').isString() && newData.child('clientRequestId').val().length >= 8 && ((!data.exists() && ((root.child('users').child(auth.uid).child('role').val() === 'AJK' && newData.child('status').val() === 'PENDING') || (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' && (newData.child('status').val() === 'ACTIVE' || newData.child('status').val() === 'PENDING'))) && newData.child('createdBy').val() === auth.uid && newData.child('recorderName').val() === root.child('users').child(auth.uid).child('name').val() && newData.child('createdAt').isNumber() && newData.parent().parent().child('receiptIndex').child(newData.child('receiptNo').val().replace('/', '_')).val() === $donationId && newData.parent().parent().child('requestIndex').child(newData.child('clientRequestId').val()).val() === $donationId) || (data.exists() && newData.child('receiptNo').val() === data.child('receiptNo').val() && newData.child('receiptYear').val() === data.child('receiptYear').val() && newData.child('receiptSequence').val() === data.child('receiptSequence').val() && newData.child('createdBy').val() === data.child('createdBy').val() && newData.child('recorderName').val() === data.child('recorderName').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('clientRequestId').val() === data.child('clientRequestId').val() && newData.child('updatedBy').val() === auth.uid && newData.child('updatedAt').isNumber() && ((data.child('status').val() === 'PENDING' && newData.child('status').val() === 'ACTIVE' && newData.child('verifiedBy').val() === auth.uid && newData.child('verifiedAt').isNumber()) || (newData.child('status').val() === 'CANCELLED' && newData.child('cancellationReason').isString() && newData.child('cancellationReason').val().length >= 5) || ((newData.child('status').val() === 'ACTIVE' || newData.child('status').val() === 'PENDING') && newData.child('modificationReason').isString() && newData.child('modificationReason').val().length >= 5))))",
+        "receiptNo": { ".validate": "newData.isString()" },
+        "receiptYear": { ".validate": "newData.isNumber()" },
+        "receiptSequence": { ".validate": "newData.isNumber()" },
+        "donorName": { ".validate": "newData.isString()" },
+        "donorNameNormalized": { ".validate": "newData.isString()" },
+        "donorType": { ".validate": "newData.isString()" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 30" },
+        "amountSen": { ".validate": "newData.isNumber()" },
+        "paymentMethod": { ".validate": "newData.isString()" },
+        "donationDate": { ".validate": "newData.isString()" },
+        "note": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "status": { ".validate": "newData.isString()" },
+        "clientRequestId": { ".validate": "newData.isString()" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "createdBy": { ".validate": "newData.isString()" },
+        "recorderName": { ".validate": "newData.isString()" },
+        "verifiedAt": { ".validate": "newData.isNumber()" },
+        "verifiedBy": { ".validate": "newData.isString()" },
+        "verifiedByName": { ".validate": "newData.isString()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "updatedBy": { ".validate": "newData.isString()" },
+        "updatedByName": { ".validate": "newData.isString()" },
+        "cancellationReason": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "modificationReason": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "receiptCounters": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')",
+      "$year": {
+        "lastNumber": {
+          ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK') && $year.matches(/^20[2-9][0-9]$/) && newData.isNumber() && newData.val() % 1 === 0 && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+        }
+      }
+    },
+
+    "receiptIndex": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')",
+      "$receiptKey": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK') && !data.exists() && newData.isString() && newData.parent().parent().child('donations').child(newData.val()).exists()"
+      }
+    },
+
+    "requestIndex": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')",
+      "$requestId": {
+        ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK') && !data.exists() && newData.isString() && newData.parent().parent().child('donations').child(newData.val()).exists()"
+      }
+    },
+
+    "settings": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || root.child('users').child(auth.uid).child('role').val() === 'AJK')",
+      ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN' && newData.exists()",
+      ".validate": "newData.hasChildren(['mosqueName', 'receiptPrefix']) && newData.child('mosqueName').isString() && newData.child('mosqueName').val().length >= 2 && newData.child('mosqueName').val().length <= 150 && newData.child('receiptPrefix').isString() && newData.child('receiptPrefix').val().matches(/^[A-Z0-9]{2,10}$/) && (!newData.child('mosqueLogo').exists() || (newData.child('mosqueLogo').isString() && newData.child('mosqueLogo').val().length <= 260000))"
+    },
+
+    "auditLogs": {
+      ".read": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN'",
+      ".indexOn": ["timestamp", "action", "transactionId"],
+      "$logId": {
+        ".write": "!data.exists() && newData.exists() && auth != null && root.child('users').child(auth.uid).child('active').val() === true && newData.child('performedBy').val() === auth.uid && newData.child('performedByName').val() === root.child('users').child(auth.uid).child('name').val() && (root.child('users').child(auth.uid).child('role').val() === 'ADMIN' || (root.child('users').child(auth.uid).child('role').val() === 'AJK' && newData.child('action').val() === 'DONATION_CREATED'))",
+        ".validate": "newData.hasChildren(['action', 'performedBy', 'performedByName', 'timestamp', 'details']) && newData.child('action').isString() && newData.child('timestamp').isNumber() && newData.child('details').isString() && newData.child('details').val().length <= 600"
+      }
+    }
+  }
+}
