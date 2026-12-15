@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Pencil,
   Trash2,
+  Repeat2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -58,6 +59,7 @@ export const DashboardPage: React.FC = () => {
 
   const currentYear = getCurrentYearMalaysia();
   const [selectedYear, setSelectedYear] = useState(currentYear);
+  const [chartFlipped, setChartFlipped] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState<DonationRecord | null>(null);
   const [modalMode, setModalMode] = useState<TransactionModalMode>('view');
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
@@ -137,22 +139,14 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       {/* Kad Hero Sasaran Kutipan RM1,000,000 — Surau/Masjid Ghairu Jamik SMAMATA */}
       <div className="overflow-hidden rounded-3xl shadow-lg border border-masjid-200/80 bg-[#084436]">
-        {/* Gambar Masjid di Bahagian Atas (Zoom out sikit supaya bumbung atas kelihatan penuh) */}
+        {/* Gambar Masjid Penuh (Edge-to-edge) di Bahagian Atas */}
         <div className="relative h-56 sm:h-72 lg:h-80 w-full overflow-hidden bg-[#0c3f27]">
-          {/* Latar belakang kabur lembut untuk sisi skrin lebar */}
-          <img
-            src="./masjid-smamata.jpg"
-            alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover object-center scale-110 blur-xl opacity-75"
-          />
-          {/* Gambar utama penuh (bumbung atas, papan tanda & tangga kelihatan jelas) */}
           <img
             src="./masjid-smamata.jpg"
             alt="Surau / Masjid Ghairu Jamik SMAMATA"
-            className="relative z-10 mx-auto h-full w-full object-contain object-center"
+            className="h-full w-full object-cover object-[50%_22%]"
           />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-12 bg-gradient-to-t from-[#084436]/80 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#084436]/75 to-transparent" />
         </div>
 
         {/* Garisan Emas Halus Pemisah */}
@@ -421,65 +415,193 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Carta Kutipan Bulanan & Tren */}
+      {/* Kad 3D Flip: Carta Kutipan Bulanan (Hadapan) & Tren Kutipan Sumbangan (Belakang) */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="card-surface p-5 xl:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-masjid-900">
-                Carta Kutipan Bulanan ({selectedYear})
-              </h2>
-              <p className="text-xs text-slate-500">
-                Jumlah kutipan sumbangan aktif setiap bulan dalam RM
-              </p>
-            </div>
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-masjid-600 focus:outline-none"
-              aria-label="Pilih tahun carta"
-            >
-              {availableYears.map((yr) => (
-                <option key={yr} value={yr}>
-                  Tahun {yr}
-                </option>
-              ))}
-            </select>
-          </div>
+        <div className="xl:col-span-2 flip-perspective">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => setChartFlipped((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setChartFlipped((prev) => !prev);
+              }
+            }}
+            aria-label={
+              chartFlipped
+                ? 'Klik untuk kembali ke Carta Kutipan Bulanan'
+                : 'Klik untuk melihat Tren Kutipan Sumbangan'
+            }
+            className={`flip-card-inner min-h-[365px] sm:min-h-[380px] cursor-pointer select-none ${
+              chartFlipped ? 'is-flipped' : ''
+            }`}
+          >
+            {/* MUKA HADAPAN: Carta Kutipan Bulanan */}
+            <div className="flip-card-face card-surface absolute inset-0 flex flex-col justify-between p-5 hover:border-masjid-300 transition-colors">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-bold text-masjid-900">
+                      Carta Kutipan Bulanan ({selectedYear})
+                    </h2>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-masjid-50 px-2.5 py-0.5 text-[11px] font-semibold text-masjid-700 border border-masjid-200">
+                      <Repeat2 className="h-3 w-3" />
+                      Tekan untuk Tren
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Jumlah kutipan sumbangan disahkan setiap bulan dalam RM
+                  </p>
+                </div>
+                <select
+                  value={selectedYear}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-masjid-600 focus:outline-none"
+                  aria-label="Pilih tahun carta"
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      Tahun {yr}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlySeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                <XAxis
-                  dataKey="monthLabel"
-                  tick={{ fontSize: 12, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(v) => `RM${v}`}
-                />
-                <Tooltip
-                  formatter={(value: number) => [
-                    `RM ${Number(value).toLocaleString('en-MY', {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}`,
-                    'Kutipan',
-                  ]}
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid #daf1e3',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="amountRm" fill="#146c43" radius={[6, 6, 0, 0]} maxBarSize={38} />
-              </BarChart>
-            </ResponsiveContainer>
+              <div className="h-64 w-full flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={monthlySeries}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#e2e8f0"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="monthLabel"
+                      tick={{ fontSize: 12, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) => `RM${v}`}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `RM ${Number(value).toLocaleString('en-MY', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}`,
+                        'Kutipan',
+                      ]}
+                      contentStyle={{
+                        borderRadius: '12px',
+                        border: '1px solid #daf1e3',
+                        fontSize: '12px',
+                      }}
+                    />
+                    <Bar
+                      dataKey="amountRm"
+                      fill="#146c43"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={38}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* MUKA BELAKANG: Tren Kutipan Sumbangan */}
+            <div className="flip-card-face flip-card-back card-surface absolute inset-0 flex flex-col justify-between p-5 border-emas-200 hover:border-emas-400 transition-colors">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start gap-2">
+                  <TrendingUp className="h-5 w-5 text-emas-600 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-base font-bold text-masjid-900">
+                        Tren Kutipan Sumbangan ({selectedYear})
+                      </h2>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emas-50 px-2.5 py-0.5 text-[11px] font-semibold text-emas-800 border border-emas-200">
+                        <Repeat2 className="h-3 w-3" />
+                        Tekan untuk Carta Bulanan
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Corak aliran kutipan sumbangan sepanjang tahun {selectedYear}
+                    </p>
+                  </div>
+                </div>
+                <select
+                  value={selectedYear}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={(e) => setSelectedYear(Number(e.target.value))}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-masjid-600 focus:outline-none"
+                  aria-label="Pilih tahun tren"
+                >
+                  {availableYears.map((yr) => (
+                    <option key={yr} value={yr}>
+                      Tahun {yr}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="h-64 w-full flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart
+                    data={monthlySeries}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  >
+                    <defs>
+                      <linearGradient id="masjidTrend" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#c59b27" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#c59b27" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="#e2e8f0"
+                      vertical={false}
+                    />
+                    <XAxis
+                      dataKey="monthLabel"
+                      tick={{ fontSize: 12, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) => `RM${v}`}
+                    />
+                    <Tooltip
+                      formatter={(value: number) => [
+                        `RM ${Number(value).toLocaleString('en-MY', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}`,
+                        'Kutipan',
+                      ]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="amountRm"
+                      stroke="#c59b27"
+                      strokeWidth={2.5}
+                      fillOpacity={1}
+                      fill="url(#masjidTrend)"
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -555,63 +677,6 @@ export const DashboardPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
-      </div>
-
-      {/* Tren Kutipan Sumbangan */}
-      <div className="card-surface p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-emas-600" />
-          <div>
-            <h2 className="text-base font-bold text-masjid-900">
-              Tren Kutipan Sumbangan ({selectedYear})
-            </h2>
-            <p className="text-xs text-slate-500">
-              Corak aliran kutipan sumbangan sepanjang tahun {selectedYear}
-            </p>
-          </div>
-        </div>
-        <div className="h-52 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={monthlySeries} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="masjidTrend" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#c59b27" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#c59b27" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-              <XAxis
-                dataKey="monthLabel"
-                tick={{ fontSize: 12, fill: '#64748b' }}
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: '#64748b' }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v) => `RM${v}`}
-              />
-              <Tooltip
-                formatter={(value: number) => [
-                  `RM ${Number(value).toLocaleString('en-MY', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`,
-                  'Kutipan',
-                ]}
-              />
-              <Area
-                type="monotone"
-                dataKey="amountRm"
-                stroke="#c59b27"
-                strokeWidth={2.5}
-                fillOpacity={1}
-                fill="url(#masjidTrend)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
         </div>
       </div>
 

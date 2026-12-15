@@ -304,6 +304,15 @@ export const AppLayout: React.FC = () => {
                   {profile?.role}
                 </span>
               </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-600 hover:text-white hover:border-red-600"
+                title="Log Keluar"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Log Keluar</span>
+              </button>
             </div>
           </div>
         </header>
