@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Search,
-  Filter,
+  SlidersHorizontal,
   Eye,
   Download,
   Printer,
@@ -12,6 +12,7 @@ import {
   Pencil,
   CheckCircle2,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   PAYMENT_METHODS,
@@ -45,7 +46,17 @@ export const DonationListPage: React.FC = () => {
   const [filterPayment, setFilterPayment] = useState<PaymentMethod | ''>('');
   const [filterStatus, setFilterStatus] = useState<DonationStatus | 'ALL'>('ALL');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [showSearch, setShowSearch] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
+
+  const activeFilterCount = [
+    filterDate,
+    filterMonth,
+    filterYear,
+    filterPayment,
+    filterStatus !== 'ALL' ? filterStatus : '',
+  ].filter(Boolean).length;
 
   const [selectedDonation, setSelectedDonation] = useState<DonationRecord | null>(null);
   const [modalMode, setModalMode] = useState<TransactionModalMode>('view');
@@ -131,159 +142,215 @@ export const DonationListPage: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Bar Carian & Penapis */}
-      <div className="card-surface p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Cari nama penyumbang atau no. resit (cth: MATA/2026/000001)..."
-              className="input-field pl-10"
-            />
+      {/* Bar Ringkas dengan Ikon Carian & Tapisan Tersembunyi */}
+      <div className="card-surface p-3.5 sm:p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-600">
+              <strong>{filteredDonations.length}</strong> rekod transaksi
+            </p>
+            <p className="text-xs font-semibold text-masjid-900 truncate">
+              Disahkan:{' '}
+              <strong className="tabular-nums text-masjid-800">
+                {formatRM(filteredActiveTotalSen)}
+              </strong>
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowSearch((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                showSearch || searchQuery
+                  ? 'border-masjid-700 bg-masjid-800 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+              title="Buka carian"
+              aria-label="Carian"
+            >
+              <Search className="h-4 w-4" />
+              <span className="hidden sm:inline">Cari</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowFilters((prev) => !prev)}
+              className={`relative inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                showFilters || activeFilterCount > 0
+                  ? 'border-masjid-700 bg-masjid-800 text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+              title="Buka tapisan"
+              aria-label="Tapisan"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              <span className="hidden sm:inline">Tapis</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emas-400 px-1 text-[10px] font-extrabold text-masjid-950">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() =>
                 setSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))
               }
-              className="btn-secondary text-xs px-3 py-2.5"
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50"
+              title={sortOrder === 'newest' ? 'Terbaru Dahulu' : 'Terlama Dahulu'}
+              aria-label="Tukar susunan tarikh"
             >
               <ArrowUpDown className="h-4 w-4" />
-              {sortOrder === 'newest' ? 'Terbaru Dahulu' : 'Terlama Dahulu'}
             </button>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="btn-secondary text-xs px-3 py-2.5"
-              title="Set semula penapis"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span className="hidden sm:inline">Set Semula</span>
-            </button>
+
+            {(searchQuery || activeFilterCount > 0) && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center rounded-xl border border-red-200 bg-red-50 p-2 text-red-700 hover:bg-red-100"
+                title="Set semula carian & tapisan"
+                aria-label="Set semula"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Grid Penapis */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-1">
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Tarikh Spesifik
-            </label>
+        {/* Kotak Carian (Muncul bila ikon Cari ditekan) */}
+        {showSearch && (
+          <div className="relative pt-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 mt-0.5" />
             <input
-              type="date"
-              value={filterDate}
+              type="text"
+              autoFocus
+              value={searchQuery}
               onChange={(e) => {
-                setFilterDate(e.target.value);
+                setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              className="input-field py-2 text-xs"
+              placeholder="Cari nama penyumbang atau no. resit..."
+              className="input-field pl-10 pr-9 py-2 text-sm"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setPage(1);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 mt-0.5"
+                aria-label="Padam carian"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
+        )}
 
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Bulan
-            </label>
-            <select
-              value={filterMonth}
-              onChange={(e) => {
-                setFilterMonth(e.target.value);
-                setPage(1);
-              }}
-              className="input-field py-2 text-xs"
-            >
-              <option value="">Semua Bulan</option>
-              {MALAY_MONTHS_FULL.map((name, idx) => (
-                <option key={name} value={String(idx + 1).padStart(2, '0')}>
-                  {name}
-                </option>
-              ))}
-            </select>
+        {/* Panel Tapisan (Muncul bila ikon Tapis ditekan) */}
+        {showFilters && (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 border-t border-slate-100 pt-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                Tarikh Spesifik
+              </label>
+              <input
+                type="date"
+                value={filterDate}
+                onChange={(e) => {
+                  setFilterDate(e.target.value);
+                  setPage(1);
+                }}
+                className="input-field py-2 text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                Bulan
+              </label>
+              <select
+                value={filterMonth}
+                onChange={(e) => {
+                  setFilterMonth(e.target.value);
+                  setPage(1);
+                }}
+                className="input-field py-2 text-xs"
+              >
+                <option value="">Semua Bulan</option>
+                {MALAY_MONTHS_FULL.map((name, idx) => (
+                  <option key={name} value={String(idx + 1).padStart(2, '0')}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                Tahun
+              </label>
+              <select
+                value={filterYear}
+                onChange={(e) => {
+                  setFilterYear(e.target.value);
+                  setPage(1);
+                }}
+                className="input-field py-2 text-xs"
+              >
+                <option value="">Semua Tahun</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                Kaedah Pembayaran
+              </label>
+              <select
+                value={filterPayment}
+                onChange={(e) => {
+                  setFilterPayment(e.target.value as PaymentMethod | '');
+                  setPage(1);
+                }}
+                className="input-field py-2 text-xs"
+              >
+                <option value="">Semua Kaedah</option>
+                {PAYMENT_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1">
+              <label className="mb-1 block text-[11px] font-semibold text-slate-500">
+                Status Transaksi
+              </label>
+              <select
+                value={filterStatus}
+                onChange={(e) => {
+                  setFilterStatus(e.target.value as DonationStatus | 'ALL');
+                  setPage(1);
+                }}
+                className="input-field py-2 text-xs"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="PENDING">Menunggu Pengesahan</option>
+                <option value="ACTIVE">Disahkan Sahaja</option>
+                <option value="CANCELLED">Dibatalkan Sahaja</option>
+              </select>
+            </div>
           </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Tahun
-            </label>
-            <select
-              value={filterYear}
-              onChange={(e) => {
-                setFilterYear(e.target.value);
-                setPage(1);
-              }}
-              className="input-field py-2 text-xs"
-            >
-              <option value="">Semua Tahun</option>
-              {availableYears.map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Kaedah Pembayaran
-            </label>
-            <select
-              value={filterPayment}
-              onChange={(e) => {
-                setFilterPayment(e.target.value as PaymentMethod | '');
-                setPage(1);
-              }}
-              className="input-field py-2 text-xs"
-            >
-              <option value="">Semua Kaedah</option>
-              {PAYMENT_METHODS.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1">
-            <label className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Status Transaksi
-            </label>
-            <select
-              value={filterStatus}
-              onChange={(e) => {
-                setFilterStatus(e.target.value as DonationStatus | 'ALL');
-                setPage(1);
-              }}
-              className="input-field py-2 text-xs"
-            >
-              <option value="ALL">Semua Status</option>
-              <option value="PENDING">Menunggu Pengesahan</option>
-              <option value="ACTIVE">Disahkan Sahaja</option>
-              <option value="CANCELLED">Dibatalkan Sahaja</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Ringkasan Hasil Penapis */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-          <span className="flex items-center gap-1.5 text-slate-600">
-            <Filter className="h-3.5 w-3.5 text-masjid-700" />
-            Memaparkan <strong>{filteredDonations.length}</strong> rekod transaksi
-          </span>
-          <span className="font-semibold text-masjid-900">
-            Jumlah Disahkan Ditapis:{' '}
-            <strong className="tabular-nums text-masjid-800">
-              {formatRM(filteredActiveTotalSen)}
-            </strong>
-          </span>
-        </div>
+        )}
       </div>
 
       {/* Paparan Jadual Desktop */}

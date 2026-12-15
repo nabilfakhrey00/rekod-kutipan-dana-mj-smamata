@@ -90,7 +90,7 @@ export const DashboardPage: React.FC = () => {
   );
 
   const latestActiveTransactions = useMemo(
-    () => donations.filter((d) => d.status === 'ACTIVE').slice(0, 6),
+    () => donations.filter((d) => d.status === 'ACTIVE').slice(0, 4),
     [donations]
   );
 
@@ -104,7 +104,7 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
-  const latestReceipts = useMemo(() => donations.slice(0, 6), [donations]);
+  const latestReceipts = useMemo(() => donations.slice(0, 4), [donations]);
 
   const pieData = useMemo(
     () =>
@@ -741,11 +741,11 @@ export const DashboardPage: React.FC = () => {
 
       {/* Transaksi Terkini & Nombor Resit Terkini */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Transaksi Sumbangan Terkini */}
+        {/* Transaksi Terkini (Had 4: Nama Penyumbang, Tarikh & Jumlah sahaja; tekan untuk butiran penuh) */}
         <div className="card-surface p-5 lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-bold text-masjid-900">
-              Transaksi Sumbangan Terkini
+              Transaksi Terkini
             </h2>
             <Link
               to="/senarai-sumbangan"
@@ -758,8 +758,7 @@ export const DashboardPage: React.FC = () => {
 
           {latestActiveTransactions.length === 0 ? (
             <p className="py-10 text-center text-sm text-slate-400">
-              Belum ada rekod sumbangan. Klik &ldquo;Tambah Sumbangan Baharu&rdquo; untuk mula
-              merekod.
+              Belum ada rekod sumbangan disahkan.
             </p>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -773,25 +772,16 @@ export const DashboardPage: React.FC = () => {
                   className="flex cursor-pointer items-center justify-between gap-3 py-3 transition hover:bg-masjid-50/40 rounded-xl px-2 -mx-2"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate text-sm font-bold text-slate-900">
-                        {tx.donorName}
-                      </span>
-                      <span className="rounded-md bg-masjid-50 px-2 py-0.5 text-[11px] font-semibold text-masjid-800 border border-masjid-100">
-                        {tx.paymentMethod}
-                      </span>
-                    </div>
+                    <p className="truncate text-sm font-bold text-slate-900">
+                      {tx.donorName}
+                    </p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      {tx.receiptNo} • {formatDateDMY(tx.donationDate)} • Direkod:{' '}
-                      <span className="font-medium text-slate-700">{tx.recorderName}</span>
+                      {formatDateDMY(tx.donationDate)}
                     </p>
                   </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm sm:text-base font-extrabold text-masjid-800 tabular-nums">
-                      {formatRM(tx.amountSen)}
-                    </p>
-                    <p className="text-[11px] text-slate-400">{tx.donorType}</p>
-                  </div>
+                  <p className="text-sm sm:text-base font-extrabold text-masjid-800 tabular-nums shrink-0">
+                    {formatRM(tx.amountSen)}
+                  </p>
                 </div>
               ))}
             </div>
