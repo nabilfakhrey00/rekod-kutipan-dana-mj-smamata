@@ -3,45 +3,39 @@ import {
   getAuth,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-  sendPasswordResetEmail,
   createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { ref, update, push, serverTimestamp } from 'firebase/database';
+import { get, ref, update, push, serverTimestamp } from 'firebase/database';
 import { firebaseConfig, requireAuth, requireDb } from '../config/firebase';
 import type { CreateAjkInput, UserProfile } from '../types/auth';
+import { normalizeMalaysiaPhone } from '../utils/phone';
 
 export const USERNAME_AUTH_DOMAIN = 'smamata.app';
+export const DEFAULT_ADMIN_WHATSAPP_PHONE = '60163516607';
 
-/**
- * Menukar input "username" atau "e-mel" kepada alamat e-mel Firebase Auth yang sah.
- * Contoh: "ajk1" -> "ajk1@smamata.app", "nabil@gmail.com" -> "nabil@gmail.com"
- */
-export function resolveLoginEmail(identifier: string): string {
-  const cleaned = identifier.trim().toLowerCase();
-  if (!cleaned) {
-    throw new Error('Sila masukkan username atau alamat e-mel.');
-  }
-  if (cleaned.includes('@')) {
-    return cleaned;
-  }
-  const normalizedUsername = cleaned.replace(/\s+/g, '');
-  if (!/^[a-z0-9._-]{3,40}$/.test(normalizedUsername)) {
-    throw new Error(
-      'Username mesti 3 hingga 40 aksara (huruf, nombor, titik, _ atau - sahaja).'
-    );
-  }
-  return `${normalizedUsername}@${USERNAME_AUTH_DOMAIN}`;
+export function normalizeUsername(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, '');
+}
+
+export function isValidUsername(username: string): boolean {
+  return /^[a-z0-9._-]{3,40}$/.test(username);
 }
 
 export function isUsernameOnlyAccount(email: string): boolean {
   return email.toLowerCase().endsWith(`@${USERNAME_AUTH_DOMAIN}`);
 }
 
-export function formatLoginIdentifier(email: string): string {
-  if (isUsernameOnlyAccount(email)) {
-    return email.slice(0, -(USERNAME_AUTH_DOMAIN.length + 1));
+export function formatLoginIdentifier(user: {
+  username?: string;
+  email?: string;
+}): string {
+  if (user.username && user.username.trim()) {
+    return user.username.trim();
   }
-  return email;
+  if (user.email && isUsernameOnlyAccount(user.email)) {
+    return user.email.slice(0, -(USERNAME_AUTH_DOMAIN.length + 1));
+  }
+  return user.email || '-';
 }
 
 export function mapAuthErrorMalay(error: unknown): string {
@@ -54,15 +48,15 @@ export function mapAuthErrorMalay(error: unknown): string {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Username / e-mel atau kata laluan tidak sah. Sila cuba lagi.';
+      return 'Nama pengguna / no. telefon atau kata laluan tidak sah. Sila cuba lagi.';
     case 'auth/invalid-email':
-      return 'Format username atau alamat e-mel tidak sah.';
+      return 'Format nama pengguna atau no. telefon tidak sah.';
     case 'auth/too-many-requests':
       return 'Terlalu banyak cubaan log masuk. Sila tunggu beberapa minit sebelum mencuba lagi.';
     case 'auth/user-disabled':
       return 'Akaun ini telah dinyahaktifkan. Sila hubungi Pentadbir Utama.';
     case 'auth/email-already-in-use':
-      return 'Username atau alamat e-mel ini sudah didaftarkan dalam sistem.';
+      return 'Nama pengguna ini sudah didaftarkan dalam sistem.';
     case 'auth/weak-password':
       return 'Kata laluan terlalu lemah. Gunakan sekurang-kurangnya 8 aksara.';
     case 'auth/network-request-failed':
@@ -75,11 +69,59 @@ export function mapAuthErrorMalay(error: unknown): string {
   }
 }
 
-export async function loginWithEmail(identifier: string, password: string) {
+/**
+ * Menyelesaikan input Nama Pengguna atau No. Telefon kepada e-mel Firebase Auth dalaman
+ * menggunakan indeks /loginLookup/$key (tanpa mendedahkan senarai pengguna atau kata laluan).
+ */
+async function resolveAuthEmailFromIdentifier(identifier: string): Promise<string> {
+  const raw = identifier.trim();
+  if (!raw) {
+    throw new Error('Sila masukkan nama pengguna atau no. telefon.');
+  }
+
+  const db = requireDb();
+
+  // Semak jika input berbentuk nombor telefon (hanya digit, +, -, ruang)
+  const looksLikePhone = /^[\d+\-\s()]+$/.test(raw);
+  if (looksLikePhone) {
+    const normPhone = normalizeMalaysiaPhone(raw);
+    if (!normPhone) {
+      throw new Error('Format nombor telefon tidak sah. Contoh: 0163516607');
+    }
+    const phoneSnap = await get(ref(db, `loginLookup/p_${normPhone}`));
+    if (phoneSnap.exists() && phoneSnap.val()?.authEmail) {
+      return String(phoneSnap.val().authEmail);
+    }
+    throw new Error(
+      'Nombor telefon ini tidak ditemui dalam sistem. Sila semak semula atau hubungi Pentadbir Utama.'
+    );
+  }
+
+  // Semak jika input berbentuk nama pengguna (username)
+  const cleanUser = normalizeUsername(raw);
+  if (!cleanUser.includes('@')) {
+    const userSnap = await get(ref(db, `loginLookup/u_${cleanUser}`));
+    if (userSnap.exists() && userSnap.val()?.authEmail) {
+      return String(userSnap.val().authEmail);
+    }
+    // Fallback untuk akaun AJK domain dalaman
+    if (isValidUsername(cleanUser)) {
+      return `${cleanUser}@${USERNAME_AUTH_DOMAIN}`;
+    }
+    throw new Error('Nama pengguna tidak sah.');
+  }
+
+  return cleanUser;
+}
+
+export async function loginWithUsernameOrPhone(
+  identifier: string,
+  password: string
+) {
   const auth = requireAuth();
   try {
-    const resolvedEmail = resolveLoginEmail(identifier);
-    return await signInWithEmailAndPassword(auth, resolvedEmail, password);
+    const authEmail = await resolveAuthEmailFromIdentifier(identifier);
+    return await signInWithEmailAndPassword(auth, authEmail, password);
   } catch (err) {
     throw new Error(mapAuthErrorMalay(err));
   }
@@ -90,35 +132,72 @@ export async function logoutUser() {
   await firebaseSignOut(auth);
 }
 
-export async function requestPasswordReset(
-  email: string,
-  performedByAdmin?: UserProfile
-) {
-  const auth = requireAuth();
-  try {
-    await sendPasswordResetEmail(auth, email.trim());
-    if (performedByAdmin) {
-      const db = requireDb();
-      const logRef = push(ref(db, 'auditLogs'));
-      await update(ref(db), {
-        [`auditLogs/${logRef.key}`]: {
-          action: 'PASSWORD_RESET_SENT',
-          performedBy: performedByAdmin.uid,
-          performedByName: performedByAdmin.name,
-          timestamp: serverTimestamp(),
-          details: `Pautan tetapan semula kata laluan dihantar ke ${email.trim()}`,
-        },
-      });
-    }
-  } catch (err) {
-    throw new Error(mapAuthErrorMalay(err));
-  }
+/**
+ * Membina pautan WhatsApp untuk permohonan tetapan semula kata laluan oleh pengguna kepada Admin.
+ */
+export function buildUserResetRequestWhatsAppUrl(identifier: string): string {
+  const cleanId = identifier.trim() || '(tidak dinyatakan)';
+  const msg = [
+    'Assalamualaikum Pentadbir Utama,',
+    '',
+    'Saya memohon tetapan semula kata laluan bagi akaun sistem Rekod Kutipan Dana MGJ SMAMATA.',
+    '',
+    `Nama Pengguna / No. Telefon: ${cleanId}`,
+    '',
+    'Terima kasih.',
+  ].join('\n');
+
+  return `https://wa.me/${DEFAULT_ADMIN_WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
 }
 
 /**
- * Mencipta akaun AJK baharu menggunakan instans Firebase Auth sekunder
- * supaya sesi ADMIN utama tidak terlog keluar.
- * Kata laluan TIDAK PERNAH disimpan dalam Realtime Database.
+ * Membina pautan WhatsApp untuk Admin menghantar pautan log masuk / makluman reset kata laluan
+ * terus ke nombor telefon pengguna.
+ */
+export function buildAdminToUserWhatsAppResetUrl(
+  targetUser: UserProfile,
+  appUrl = 'https://dana-smamata.web.app'
+): string | null {
+  const normPhone = normalizeMalaysiaPhone(targetUser.phone);
+  if (!normPhone) return null;
+
+  const usernameDisplay = formatLoginIdentifier(targetUser);
+  const msg = [
+    `Assalamualaikum ${targetUser.name},`,
+    '',
+    'Berikut ialah maklumat akses & tetapan semula kata laluan bagi akaun sistem Rekod Kutipan Dana MGJ SMAMATA:',
+    '',
+    `Pautan Sistem: ${appUrl}`,
+    `Nama Pengguna: ${usernameDisplay}`,
+    `No. Telefon: ${targetUser.phone || '-'}`,
+    '',
+    'Sila hubungi Pentadbir Utama sekiranya memerlukan kata laluan sementara yang baharu.',
+    'Terima kasih.',
+  ].join('\n');
+
+  return `https://wa.me/${normPhone}?text=${encodeURIComponent(msg)}`;
+}
+
+export async function logWhatsAppResetSent(
+  targetUser: UserProfile,
+  adminProfile: UserProfile
+): Promise<void> {
+  const db = requireDb();
+  const logRef = push(ref(db, 'auditLogs'));
+  await update(ref(db), {
+    [`auditLogs/${logRef.key}`]: {
+      action: 'PASSWORD_RESET_SENT',
+      performedBy: adminProfile.uid,
+      performedByName: adminProfile.name,
+      timestamp: serverTimestamp(),
+      details: `Pautan makluman akses/reset kata laluan dibuka ke WhatsApp ${targetUser.name} (${targetUser.phone || '-'})`,
+    },
+  });
+}
+
+/**
+ * Mencipta akaun AJK baharu menggunakan Nama Pengguna & No. Telefon
+ * melalui instans Firebase Auth sekunder (kata laluan TIDAK disimpan dalam RTDB).
  */
 export async function createAjkAccount(
   input: CreateAjkInput,
@@ -129,14 +208,40 @@ export async function createAjkAccount(
   }
 
   const cleanName = input.name.trim();
-  const cleanEmail = resolveLoginEmail(input.email);
+  const cleanUsername = normalizeUsername(input.username);
+  const cleanPhoneRaw = input.phone.trim();
+  const normPhone = normalizeMalaysiaPhone(cleanPhoneRaw);
 
   if (cleanName.length < 2) {
     throw new Error('Nama penuh AJK mesti sekurang-kurangnya 2 aksara.');
   }
+  if (!isValidUsername(cleanUsername)) {
+    throw new Error(
+      'Nama pengguna mesti 3–40 aksara (huruf kecil, nombor, titik, _ atau - tanpa ruang).'
+    );
+  }
+  if (!normPhone) {
+    throw new Error('Sila masukkan nombor telefon Malaysia yang sah (cth: 0191234567).');
+  }
   if (input.password.length < 8) {
     throw new Error('Kata laluan sementara mesti sekurang-kurangnya 8 aksara.');
   }
+
+  const db = requireDb();
+
+  // Semak jika username atau no. telefon sudah wujud
+  const [existingUserSnap, existingPhoneSnap] = await Promise.all([
+    get(ref(db, `loginLookup/u_${cleanUsername}`)),
+    get(ref(db, `loginLookup/p_${normPhone}`)),
+  ]);
+  if (existingUserSnap.exists()) {
+    throw new Error(`Nama pengguna "${cleanUsername}" telah digunakan.`);
+  }
+  if (existingPhoneSnap.exists()) {
+    throw new Error(`Nombor telefon "${cleanPhoneRaw}" telah didaftarkan pada akaun lain.`);
+  }
+
+  const internalAuthEmail = `${cleanUsername}@${USERNAME_AUTH_DOMAIN}`;
 
   const secondaryName = `ajk-provisioner-${Date.now()}`;
   const secondaryApp = initializeApp(firebaseConfig, secondaryName);
@@ -145,22 +250,21 @@ export async function createAjkAccount(
   try {
     const credential = await createUserWithEmailAndPassword(
       secondaryAuth,
-      cleanEmail,
+      internalAuthEmail,
       input.password
     );
     const newUid = credential.user.uid;
 
-    // Log keluar instans sekunder serta-merta
     await firebaseSignOut(secondaryAuth);
 
-    // Simpan profil pengguna dalam RTDB menggunakan sesi ADMIN utama
-    const db = requireDb();
     const logRef = push(ref(db, 'auditLogs'));
 
     await update(ref(db), {
       [`users/${newUid}`]: {
         name: cleanName,
-        email: cleanEmail,
+        username: cleanUsername,
+        phone: cleanPhoneRaw,
+        email: internalAuthEmail,
         role: 'AJK',
         active: true,
         createdAt: serverTimestamp(),
@@ -168,12 +272,18 @@ export async function createAjkAccount(
         updatedAt: serverTimestamp(),
         updatedBy: adminProfile.uid,
       },
+      [`loginLookup/u_${cleanUsername}`]: {
+        authEmail: internalAuthEmail,
+      },
+      [`loginLookup/p_${normPhone}`]: {
+        authEmail: internalAuthEmail,
+      },
       [`auditLogs/${logRef.key}`]: {
         action: 'USER_CREATED',
         performedBy: adminProfile.uid,
         performedByName: adminProfile.name,
         timestamp: serverTimestamp(),
-        details: `Akaun AJK baharu dicipta: ${cleanName} (${cleanEmail})`,
+        details: `Akaun AJK baharu dicipta: ${cleanName} (Username: ${cleanUsername}, Tel: ${cleanPhoneRaw})`,
       },
     });
 

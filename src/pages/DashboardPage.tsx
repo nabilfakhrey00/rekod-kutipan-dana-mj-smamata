@@ -5,7 +5,6 @@ import {
   CalendarRange,
   ReceiptText,
   Users,
-  PlusCircle,
   ArrowRight,
   Download,
   CreditCard,
@@ -138,23 +137,22 @@ export const DashboardPage: React.FC = () => {
     <div className="space-y-6">
       {/* Kad Hero Sasaran Kutipan RM1,000,000 — Surau/Masjid Ghairu Jamik SMAMATA */}
       <div className="overflow-hidden rounded-3xl shadow-lg border border-masjid-200/80 bg-[#084436]">
-        {/* Gambar Masjid di Bahagian Atas */}
-        <div className="relative h-56 sm:h-72 lg:h-80 w-full overflow-hidden bg-masjid-950">
+        {/* Gambar Masjid di Bahagian Atas (Zoom out sikit supaya bumbung atas kelihatan penuh) */}
+        <div className="relative h-56 sm:h-72 lg:h-80 w-full overflow-hidden bg-[#0c3f27]">
+          {/* Latar belakang kabur lembut untuk sisi skrin lebar */}
+          <img
+            src="./masjid-smamata.jpg"
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 h-full w-full object-cover object-center scale-110 blur-xl opacity-75"
+          />
+          {/* Gambar utama penuh (bumbung atas, papan tanda & tangga kelihatan jelas) */}
           <img
             src="./masjid-smamata.jpg"
             alt="Surau / Masjid Ghairu Jamik SMAMATA"
-            className="h-full w-full object-cover object-center"
+            className="relative z-10 mx-auto h-full w-full object-contain object-center"
           />
-          <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#084436]/70 to-transparent" />
-          <div className="absolute top-3.5 right-3.5 sm:top-4 sm:right-4">
-            <Link
-              to="/tambah-sumbangan"
-              className="btn-gold px-4 py-2 text-xs sm:text-sm font-bold shadow-lg ring-2 ring-white/20"
-            >
-              <PlusCircle className="h-4 w-4" />
-              Tambah Sumbangan
-            </Link>
-          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-12 bg-gradient-to-t from-[#084436]/80 to-transparent" />
         </div>
 
         {/* Garisan Emas Halus Pemisah */}

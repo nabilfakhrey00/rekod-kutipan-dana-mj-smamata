@@ -3,30 +3,34 @@ import { Navigate } from 'react-router-dom';
 import {
   Lock,
   User,
-  Mail,
+  Phone,
   Eye,
   EyeOff,
   AlertCircle,
   CheckCircle2,
   ShieldCheck,
   Loader2,
+  MessageCircle,
 } from 'lucide-react';
-import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
 import { isFirebaseConfigured } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { loginWithEmail, requestPasswordReset } from '../services/authService';
+import {
+  buildUserResetRequestWhatsAppUrl,
+  loginWithUsernameOrPhone,
+} from '../services/authService';
+import { DEFAULT_LPS_LOGO_DATA_URL } from '../assets/defaultLogo';
 
 export const LoginPage: React.FC = () => {
   const { profile, loading, authError, clearAuthError } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [resetMode, setResetMode] = useState(false);
-  const [resetEmail, setResetEmail] = useState('');
+  const [resetIdentifier, setResetIdentifier] = useState('');
   const [resetSuccess, setResetSuccess] = useState<string | null>(null);
 
   if (loading) {
@@ -47,7 +51,7 @@ export const LoginPage: React.FC = () => {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithEmail(email, password);
+      await loginWithUsernameOrPhone(identifier, password);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal log masuk.');
     } finally {
@@ -55,25 +59,18 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handlePasswordReset = async (e: React.FormEvent) => {
+  const handleWhatsAppReset = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setResetSuccess(null);
-    setSubmitting(true);
-    try {
-      await requestPasswordReset(resetEmail);
-      setResetSuccess(
-        'Pautan tetapan semula kata laluan telah dihantar ke e-mel anda. Sila semak peti masuk atau folder spam.'
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Gagal menghantar e-mel tetapan semula kata laluan.'
-      );
-    } finally {
-      setSubmitting(false);
+    if (!resetIdentifier.trim()) {
+      setError('Sila masukkan nama pengguna atau nombor telefon anda.');
+      return;
     }
+    const waUrl = buildUserResetRequestWhatsAppUrl(resetIdentifier);
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    setResetSuccess(
+      'WhatsApp telah dibuka dengan mesej permohonan tetapan semula kata laluan kepada Pentadbir Utama. Sila tekan Hantar di WhatsApp.'
+    );
   };
 
   const activeError = error || authError;
@@ -133,24 +130,24 @@ export const LoginPage: React.FC = () => {
               <div>
                 <h2 className="text-lg font-bold text-masjid-900">Log Masuk Akaun</h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Sila log masuk menggunakan username atau e-mel individu anda.
+                  Sila log masuk menggunakan nama pengguna atau no. telefon anda.
                 </p>
               </div>
 
               <div>
-                <label htmlFor="email" className="label-field">
-                  Username atau E-mel
+                <label htmlFor="identifier" className="label-field">
+                  Nama Pengguna atau No. Telefon
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    id="email"
+                    id="identifier"
                     type="text"
                     autoComplete="username"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Cth: ajk1 atau nama@gmail.com"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="Cth: nabilali00 atau 0163516607"
                     className="input-field pl-10"
                   />
                 </div>
@@ -165,7 +162,7 @@ export const LoginPage: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setResetMode(true);
-                      setResetEmail(email);
+                      setResetIdentifier(identifier);
                       setError(null);
                       setResetSuccess(null);
                     }}
@@ -217,42 +214,39 @@ export const LoginPage: React.FC = () => {
               </button>
             </form>
           ) : (
-            <form onSubmit={handlePasswordReset} className="space-y-4">
+            <form onSubmit={handleWhatsAppReset} className="space-y-4">
               <div>
                 <h2 className="text-lg font-bold text-masjid-900">
-                  Tetapan Semula Kata Laluan
+                  Tetapan Semula Kata Laluan (WhatsApp)
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Masukkan e-mel berdaftar anda untuk menerima pautan tetapan semula yang
-                  selamat.
+                  Masukkan nama pengguna atau no. telefon anda untuk menghantar permohonan
+                  tetapan semula kata laluan terus ke WhatsApp Pentadbir Utama.
                 </p>
               </div>
 
               <div>
-                <label htmlFor="reset-email" className="label-field">
-                  Alamat E-mel Berdaftar
+                <label htmlFor="reset-id" className="label-field">
+                  Nama Pengguna atau No. Telefon
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
-                    id="reset-email"
-                    type="email"
+                    id="reset-id"
+                    type="text"
                     required
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                    placeholder="nama@masjid.org.my"
+                    value={resetIdentifier}
+                    onChange={(e) => setResetIdentifier(e.target.value)}
+                    placeholder="Cth: ajk1 atau 0191234567"
                     className="input-field pl-10"
                   />
                 </div>
               </div>
 
               <div className="flex flex-col gap-2">
-                <button
-                  type="submit"
-                  disabled={submitting || !isFirebaseConfigured}
-                  className="btn-primary w-full py-2.5"
-                >
-                  {submitting ? 'Menghantar...' : 'Hantar Pautan Tetapan Semula'}
+                <button type="submit" className="btn-gold w-full py-2.5">
+                  <MessageCircle className="h-4 w-4" />
+                  Hantar Permohonan melalui WhatsApp
                 </button>
                 <button
                   type="button"
@@ -272,7 +266,9 @@ export const LoginPage: React.FC = () => {
           {/* Notis Keselamatan */}
           <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
             <ShieldCheck className="h-4 w-4 text-masjid-700 shrink-0" />
-            <span>Akses terhad kepada Pentadbir dan AJK Jawatankuasa LPS yang diberi kuasa sahaja.</span>
+            <span>
+              Akses terhad kepada Pentadbir dan AJK Jawatankuasa LPS yang diberi kuasa sahaja.
+            </span>
           </div>
         </div>
       </div>

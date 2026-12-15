@@ -11,6 +11,8 @@
         ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN' && newData.exists() && ($uid !== auth.uid || (newData.child('role').val() === 'ADMIN' && newData.child('active').val() === true))",
         ".validate": "newData.hasChildren(['name', 'email', 'role', 'active', 'createdAt']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 120 && newData.child('email').isString() && newData.child('email').val().length >= 5 && newData.child('email').val().length <= 150 && (newData.child('role').val() === 'ADMIN' || newData.child('role').val() === 'AJK') && newData.child('active').isBoolean() && newData.child('createdAt').isNumber()",
         "name": { ".validate": "newData.isString()" },
+        "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 40" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 30" },
         "email": { ".validate": "newData.isString()" },
         "role": { ".validate": "newData.val() === 'ADMIN' || newData.val() === 'AJK'" },
         "active": { ".validate": "newData.isBoolean()" },
@@ -19,6 +21,16 @@
         "updatedAt": { ".validate": "newData.isNumber()" },
         "updatedBy": { ".validate": "newData.isString()" },
         "$other": { ".validate": false }
+      }
+    },
+
+    "loginLookup": {
+      ".read": false,
+      ".write": false,
+      "$lookupKey": {
+        ".read": true,
+        ".write": "auth != null && root.child('users').child(auth.uid).child('active').val() === true && root.child('users').child(auth.uid).child('role').val() === 'ADMIN'",
+        ".validate": "newData.hasChildren(['authEmail']) && newData.child('authEmail').isString()"
       }
     },
 

@@ -3,6 +3,8 @@ export type UserRole = 'ADMIN' | 'AJK';
 export interface UserProfile {
   uid: string;
   name: string;
+  username?: string;
+  phone?: string;
   email: string;
   role: UserRole;
   active: boolean;
@@ -14,6 +16,7 @@ export interface UserProfile {
 
 export interface CreateAjkInput {
   name: string;
-  email: string;
+  username: string;
+  phone: string;
   password: string;
 }

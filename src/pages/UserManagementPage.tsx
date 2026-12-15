@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   UserPlus,
   ShieldCheck,
-  KeyRound,
+  MessageCircle,
   UserCheck,
   UserX,
   CheckCircle2,
@@ -11,14 +11,16 @@ import {
   Pencil,
   Check,
   X,
+  Phone,
+  User,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import type { UserProfile } from '../types/auth';
 import {
+  buildAdminToUserWhatsAppResetUrl,
   createAjkAccount,
   formatLoginIdentifier,
-  isUsernameOnlyAccount,
-  requestPasswordReset,
+  logWhatsAppResetSent,
 } from '../services/authService';
 import {
   subscribeAllUsers,
@@ -26,6 +28,7 @@ import {
   updateUserName,
 } from '../services/userService';
 import { formatTimestampMalaysia } from '../utils/date';
+import { formatPhoneDisplay } from '../utils/phone';
 
 const MAX_AJK_ACCOUNTS = 10;
 
@@ -35,7 +38,8 @@ export const UserManagementPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
 
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -80,13 +84,14 @@ export const UserManagementPage: React.FC = () => {
 
     setCreating(true);
     try {
-      await createAjkAccount({ name, email, password }, profile);
+      await createAjkAccount({ name, username, phone, password }, profile);
       setName('');
-      setEmail('');
+      setUsername('');
+      setPhone('');
       setPassword('');
       setFeedback({
         type: 'success',
-        text: 'Akaun AJK baharu berjaya dicipta melalui Firebase Authentication. Kata laluan tidak disimpan dalam pangkalan data.',
+        text: 'Akaun AJK baharu berjaya dicipta. AJK kini boleh log masuk menggunakan nama pengguna atau no. telefon.',
       });
     } catch (err) {
       setFeedback({
@@ -118,23 +123,26 @@ export const UserManagementPage: React.FC = () => {
     }
   };
 
-  const handleResetPassword = async (target: UserProfile) => {
+  const handleWhatsAppReset = async (target: UserProfile) => {
     if (!profile) return;
     setFeedback(null);
-    setBusyUid(target.uid);
-    try {
-      await requestPasswordReset(target.email, profile);
-      setFeedback({
-        type: 'success',
-        text: `E-mel tetapan semula kata laluan telah dihantar ke ${target.email}.`,
-      });
-    } catch (err) {
+    const waUrl = buildAdminToUserWhatsAppResetUrl(target);
+    if (!waUrl) {
       setFeedback({
         type: 'error',
-        text: err instanceof Error ? err.message : 'Gagal menghantar e-mel tetapan semula.',
+        text: `Nombor telefon bagi ${target.name} tidak sah atau belum direkodkan.`,
       });
-    } finally {
-      setBusyUid(null);
+      return;
+    }
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    try {
+      await logWhatsAppResetSent(target, profile);
+      setFeedback({
+        type: 'success',
+        text: `Pautan WhatsApp telah dibuka ke nombor ${target.phone} (${target.name}).`,
+      });
+    } catch {
+      // Abaikan ralat log ringan
     }
   };
 
@@ -188,7 +196,7 @@ export const UserManagementPage: React.FC = () => {
               Daftar Akaun AJK Baharu
             </h1>
             <p className="text-xs text-slate-600 mt-0.5">
-              Setiap AJK mendapat kelayakan log masuk Firebase Authentication individu.
+              AJK akan log masuk menggunakan Nama Pengguna atau No. Telefon serta kata laluan.
             </p>
           </div>
           <span className="rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-masjid-900 border border-masjid-200">
@@ -196,7 +204,10 @@ export const UserManagementPage: React.FC = () => {
           </span>
         </div>
 
-        <form onSubmit={handleCreateAjk} className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form
+          onSubmit={handleCreateAjk}
+          className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
           <div>
             <label htmlFor="ajk-name" className="label-field">
               Nama Penuh AJK <span className="text-red-600">*</span>
@@ -215,16 +226,34 @@ export const UserManagementPage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="ajk-email" className="label-field">
-              Username atau E-mel Log Masuk <span className="text-red-600">*</span>
+            <label htmlFor="ajk-username" className="label-field">
+              Nama Pengguna (Username) <span className="text-red-600">*</span>
             </label>
             <input
-              id="ajk-email"
+              id="ajk-username"
               type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Cth: ajk1 atau faizal@gmail.com"
+              minLength={3}
+              maxLength={40}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Cth: ajk1 atau faizal01"
+              className="input-field"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ajk-phone" className="label-field">
+              No. Telefon (Untuk Log Masuk & WhatsApp) <span className="text-red-600">*</span>
+            </label>
+            <input
+              id="ajk-phone"
+              type="tel"
+              required
+              maxLength={20}
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Cth: 0191234567"
               className="input-field"
             />
           </div>
@@ -245,10 +274,10 @@ export const UserManagementPage: React.FC = () => {
             />
           </div>
 
-          <div className="md:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
             <p className="text-[11px] text-slate-500">
-              Saranan keselamatan: Minta AJK menukar kata laluan mereka melalui pautan
-              &ldquo;Reset Kata Laluan&rdquo; selepas pendaftaran.
+              Kata laluan disulitkan oleh Firebase Authentication dan tidak disimpan dalam
+              pangkalan data.
             </p>
             <button
               type="submit"
@@ -362,35 +391,34 @@ export const UserManagementPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600">
-                      {isUsernameOnlyAccount(u.email) ? (
-                        <span>
-                          Username:{' '}
-                          <strong className="font-mono text-masjid-900">
-                            {formatLoginIdentifier(u.email)}
-                          </strong>
-                        </span>
-                      ) : (
-                        u.email
-                      )}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                      <span className="inline-flex items-center gap-1">
+                        <User className="h-3.5 w-3.5 text-masjid-700" />
+                        <strong className="font-mono text-masjid-900">
+                          {formatLoginIdentifier(u)}
+                        </strong>
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Phone className="h-3.5 w-3.5 text-masjid-700" />
+                        {formatPhoneDisplay(u.phone)}
+                      </span>
+                    </div>
                     <p className="text-[11px] text-slate-400">
-                      UID: <span className="font-mono">{u.uid}</span> • Didaftar:{' '}
-                      {formatTimestampMalaysia(u.createdAt)}
+                      Didaftar: {formatTimestampMalaysia(u.createdAt)}
                     </p>
                   </div>
 
                   {/* Tindakan Akaun */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {!isUsernameOnlyAccount(u.email) && (
+                    {u.phone && (
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => handleResetPassword(u)}
-                        className="btn-secondary px-3 py-2 text-xs"
+                        onClick={() => handleWhatsAppReset(u)}
+                        className="btn-gold px-3 py-2 text-xs"
                       >
-                        <KeyRound className="h-3.5 w-3.5" />
-                        Reset Kata Laluan
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Hantar Pautan WhatsApp
                       </button>
                     )}
 

@@ -31,7 +31,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     to: '/dashboard',
-    label: 'Dashboard',
+    label: 'Halaman Utama',
     shortLabel: 'Utama',
     icon: LayoutDashboard,
   },
@@ -201,7 +201,7 @@ export const AppLayout: React.FC = () => {
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-masjid-200">
               <span className="truncate">
-                {profile?.email ? formatLoginIdentifier(profile.email) : ''}
+                {profile ? formatLoginIdentifier(profile) : ''}
               </span>
               <span className="ml-2 shrink-0 rounded-full bg-emas-500/20 px-2 py-0.5 font-bold text-emas-200 border border-emas-400/30">
                 {profile?.role}
@@ -296,17 +296,6 @@ export const AppLayout: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2.5">
-              {location.pathname !== '/tambah-sumbangan' && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/tambah-sumbangan')}
-                  className="btn-primary px-3 py-2 text-xs sm:px-4 sm:text-sm"
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  <span className="hidden sm:inline">Tambah Sumbangan</span>
-                  <span className="sm:hidden">Rekod</span>
-                </button>
-              )}
               <div className="hidden md:flex items-center gap-2 rounded-xl border border-masjid-100 bg-masjid-50/70 px-3 py-1.5">
                 <span className="text-xs font-semibold text-masjid-900">
                   {profile?.name}
@@ -377,14 +366,17 @@ export const AppLayout: React.FC = () => {
               <span>Resit</span>
             </NavLink>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold text-slate-500"
+            <NavLink
+              to="/laporan"
+              className={({ isActive }) =>
+                `flex flex-col items-center gap-0.5 py-1 text-[11px] font-semibold ${
+                  isActive ? 'text-masjid-800' : 'text-slate-500'
+                }`
+              }
             >
-              <Menu className="h-5 w-5" />
-              <span>Menu</span>
-            </button>
+              <BarChart3 className="h-5 w-5" />
+              <span>Laporan</span>
+            </NavLink>
           </div>
         </nav>
       </div>
